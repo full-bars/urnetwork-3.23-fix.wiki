@@ -18,14 +18,30 @@ Best practices for Docker security, multi-arch builds, and system-level networki
 
 ---
 
-## 🚀 Deployment Quick-Start
+## 🚀 Deployment Instructions
 
-For high-volume providers, we recommend the following Docker deployment. Note the inclusion of **log rotation** and **CPU resource limits**:
+### Option 1: Minimal Quickstart
+*Best for testing or low-volume environments.*
 
 ```bash
 docker run -d \
   --name=urnetwork \
-  --cpus=1.0 \
+  --pull=always \
+  --restart=unless-stopped \
+  --cap-add=NET_ADMIN \
+  --cap-add=NET_RAW \
+  --sysctl net.ipv4.ip_forward=1 \
+  -e BUILD='jwt' \
+  -v /path/to/your/proxy.txt:/app/proxy.txt \
+  ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_JWT_HERE
+```
+
+### Option 2: Full High-Volume Configuration
+*Recommended for production providers managing large proxy lists.*
+
+```bash
+docker run -d \
+  --name=urnetwork \
   --pull=always \
   --restart=unless-stopped \
   --log-driver=json-file \
@@ -41,6 +57,11 @@ docker run -d \
   -p 8080:8080 \
   ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_JWT_HERE
 ```
+
+### 💡 Resource Usage Tips
+*   **Log Management**: The high-volume command includes `max-size=100m` to prevent logs from consuming your entire disk. This is **highly recommended**.
+*   **CPU Limiting**: If you are on a low-end VPS and want to ensure system stability, add `--cpus=1.0` to the command. 
+*   **⚠️ IMPORTANT**: If you are managing **1,000+ proxies**, do **NOT** set a CPU limit. Strict CPU capping at high volume is a primary cause of signaling timeouts and connection drops.
 
 ## 🛠 Support & Contributions
 If you are seeing signaling timeouts or connection instability even after applying the tuning profiles, please check the [Performance Tuning](High-Volume-Performance-Tuning#3-troubleshooting-signaling-issues) troubleshooting section.
