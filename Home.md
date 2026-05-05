@@ -20,18 +20,24 @@ Best practices for Docker security, multi-arch builds, and system-level networki
 
 ## 🚀 Deployment Quick-Start
 
-For most users, we recommend the JWT-based Docker deployment:
+For high-volume providers, we recommend the following Docker deployment. Note the inclusion of **log rotation flags** to prevent disk exhaustion:
 
 ```bash
 docker run -d \
   --name=urnetwork \
   --pull=always \
   --restart=unless-stopped \
+  --log-driver=json-file \
+  --log-opt max-size=100m \
+  --log-opt max-file=3 \
   --cap-add=NET_ADMIN \
   --cap-add=NET_RAW \
   --sysctl net.ipv4.ip_forward=1 \
   -e BUILD='jwt' \
+  -e ENABLE_VNSTAT=true \
+  -v vnstat_data:/var/lib/vnstat \
   -v /path/to/your/proxy.txt:/app/proxy.txt \
+  -p 8080:8080 \
   ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_JWT_HERE
 ```
 
