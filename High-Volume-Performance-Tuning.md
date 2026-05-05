@@ -25,6 +25,12 @@ In the URnetwork protocol, a **Contract** represents the authorized bandwidth qu
 *   **Rationale:** This determines when a client requests a "refill" (a new contract). At 0.8, the client waits until 80% of the current quota is used. 
 *   **Tuning:** Lowering this to 0.7 or 0.6 starts the refill process earlier. This provides a larger "safety buffer" of remaining data to burn while waiting for the signaling layer to respond.
 
+### ⚠️ Limitations & Trade-offs
+While these settings improve stability under load, they introduce specific risks:
+*   **Anti-Spam Reduction**: Increasing the initial contract size means that unverified or malicious connections can transfer more data before being challenged or throttled. This makes the node slightly more vulnerable to bandwidth-based DDoS attacks.
+*   **Zombie Connections**: Extremely long signaling timeouts (e.g., >300s) may cause "zombie" connection objects to persist in memory longer than necessary if the signaling path is genuinely broken.
+*   **Signaling Overhead**: A very low fill fraction (e.g., 0.4) results in much more frequent signaling requests, which could eventually become a self-inflicted bottleneck if the provider is already CPU-bound.
+
 ---
 
 ## 2. Memory & Throughput Optimizations
