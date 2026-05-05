@@ -20,11 +20,12 @@ Best practices for Docker security, multi-arch builds, and system-level networki
 
 ## 🚀 Deployment Quick-Start
 
-For high-volume providers, we recommend the following Docker deployment. Note the inclusion of **log rotation flags** to prevent disk exhaustion:
+For high-volume providers, we recommend the following Docker deployment. Note the inclusion of **log rotation** and **CPU resource limits**:
 
 ```bash
 docker run -d \
   --name=urnetwork \
+  --cpus=1.0 \
   --pull=always \
   --restart=unless-stopped \
   --log-driver=json-file \
