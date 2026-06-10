@@ -16,6 +16,9 @@ Common error codes and how to resolve them, specifically focusing on signaling t
 ### 4. [Advanced Deployment](Advanced-Deployment)
 Best practices for Docker security, multi-arch builds, and system-level networking tweaks.
 
+### 5. [Project Structure](Project-Structure)
+Directory layout and purpose of every package, binary, and workflow file in the repository.
+
 ---
 
 ## 🚀 Deployment Instructions
