@@ -185,6 +185,29 @@ Using 1000 proxy servers:
 
 ---
 
+## Startup Warmup Progress
+
+```
+[pace] warmup: 312/1000 up (31%), 688 connecting
+[pace] warmup: 741/1000 up (74%), 259 connecting
+[pace] ✓ warmup: 1000/1000 up (100%), 0 connecting — done
+```
+
+Logged every 30 seconds during startup. Shows how many proxies have completed authentication and are actively providing vs. still working through the staggered startup.
+
+- `up` — proxies that have successfully authenticated and are live
+- `connecting` — proxies in the stagger queue or mid-auth
+- `✓` prefix — warmup complete, all proxies up
+- `⚠` prefix — warmup complete but some proxies failed to come up
+
+Each proxy is staggered by `n × URNETWORK_PROXY_STAGGER_MS` ± 50% jitter to spread WebSocket dials and avoid thundering-herd on the platform. With 1000 proxies at the default 1000ms stagger, full warmup takes roughly 16-17 minutes.
+
+**What to watch for:**
+- `up` count plateauing well below total — some proxies may be dead or credentials rejected
+- Warmup taking significantly longer than expected — check for platform auth issues or rate limiting
+
+---
+
 ## Reading Pool Stats Across Time
 
 The pool stat fires every minute, so you can derive buffer throughput by subtracting consecutive `r=` values:

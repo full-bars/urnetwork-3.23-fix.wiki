@@ -19,6 +19,12 @@ Best practices for Docker security, multi-arch builds, and system-level networki
 ### 5. [Project Structure](Project-Structure)
 Directory layout and purpose of every package, binary, and workflow file in the repository.
 
+### 6. [Proxy Hot-Reload](Proxy-Hot-Reload)
+How to add and remove proxies from a running provider without restarting, and how the trigger-file mechanism works.
+
+### 7. [CI and Release Process](CI-and-Release-Process)
+How the GitHub Actions workflows are structured, how to cut a release tag, and what each workflow does.
+
 ---
 
 ## 🚀 Deployment Instructions

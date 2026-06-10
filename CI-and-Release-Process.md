@@ -1,0 +1,117 @@
+# CI and Release Process
+
+---
+
+## Workflows Overview
+
+| Workflow | File | Triggers |
+|---|---|---|
+| **Build & Test** | `build.yml` | Push to `main` / `fix/v3.23-custom`, any PR, manual |
+| **Release Binaries** | `release.yml` | Push a `v*` tag, manual |
+| **CodeQL Security Scan** | `codeql.yml` | Sunday 22:00 UTC weekly, manual |
+| **Upstream Monitor** | `upstream_monitor.yml` | Midnight + noon UTC daily, manual |
+
+---
+
+## Build & Test (`build.yml`)
+
+Two jobs run **in parallel**:
+
+### `test-and-lint`
+1. Checks out code with full git history and tags
+2. Sets up Go 1.25 with module cache
+3. Runs shell installer tests (`scripts/test_provider_install.sh`)
+4. Runs shell fallback logic tests (`scripts/test_fallback_logic.sh`)
+5. Runs Go unit tests across three packages:
+   - Root package (60s timeout) — core networking tests
+   - `provider/` (120s timeout)
+   - `hub/` (30s timeout)
+6. Runs `go vet` on root, `provider/`, and `hub/`
+7. Runs `govulncheck` (non-blocking — reports CVEs but doesn't fail the build)
+
+### `build-and-push`
+1. Sets up QEMU + Docker Buildx for multi-arch
+2. Logs into GHCR and Docker Hub
+3. Extracts version from tag or most recent git tag
+4. Builds and pushes `linux/amd64` + `linux/arm64` Docker image
+   - **On PRs**: build only, no push
+   - **On push to `main` or tag**: build + push
+
+Wall-clock time is dominated by the Docker build (~4-8 min with QEMU). The test job runs alongside it and completes first.
+
+---
+
+## Release Binaries (`release.yml`)
+
+Triggered automatically when a `v*` tag is pushed. Also runnable manually from the Actions tab.
+
+What it does:
+1. Builds native `provider` binaries for `linux/amd64` and `linux/arm64` in parallel (via matrix strategy)
+2. Assembles both binaries into a tarball: `urnetwork-provider-<version>.tar.gz`
+3. Checks for a matching release notes file at `releases/<version>.md`
+   - If found: uses it as the GitHub Release body
+   - If not found: auto-generates release notes from git log
+4. Creates a GitHub Release with the tarball attached
+   - Tags containing `-rc`, `-alpha`, or `-beta` are marked pre-release automatically
+
+---
+
+## Cutting a Release
+
+1. **Write release notes** (optional but recommended):
+   ```bash
+   # Create releases/v3.23.0-fix.20.md with your notes
+   ```
+
+2. **Commit everything** to `main` and push:
+   ```bash
+   git push origin main
+   ```
+
+3. **Tag and push**:
+   ```bash
+   git tag v3.23.0-fix.20
+   git push origin v3.23.0-fix.20
+   ```
+
+4. GitHub Actions triggers `release.yml` and `build.yml` automatically. The Docker image will be tagged with both `latest` and the version tag. The binary tarball will appear on the Releases page.
+
+> **Version format:** `v3.23.0-fix.<N>` for stable, `v3.23.0-fix.<N>-rc.<M>` for release candidates.
+
+---
+
+## CodeQL Security Scan (`codeql.yml`)
+
+Runs a full static analysis of the Go codebase once per week (Sunday nights UTC). Results appear under the **Security → Code scanning** tab in GitHub.
+
+- Never runs on PRs or pushes — no CI latency impact
+- Restricted to the `full-bars/urnetwork-3.23-fix` repository to avoid wasting Actions minutes on forks
+- Can be triggered manually from the Actions tab for an on-demand scan
+
+---
+
+## Upstream Monitor (`upstream_monitor.yml`)
+
+Runs twice daily (midnight and noon UTC) and watches `urnetwork/connect` for activity that could affect this fork. Sends Discord alerts via `DISCORD_WEBHOOK` secret.
+
+Three parallel jobs:
+
+| Job | What it watches | Alert color |
+|---|---|---|
+| `monitor-critical-files` | PRs (last 12h) touching critical files (ip.go, transfer.go, etc.) | 🔴 Red — requires review |
+| `monitor-all-prs` | Any PR activity on upstream in the last 12h | 🔵 Blue — informational |
+| `monitor-commits` | Commits merged to `main` in the last 12h touching critical files | 🟢 Green — shipped upstream |
+
+Critical files watched: `ip.go`, `transfer.go`, `transfer_contract_manager.go`, `transfer_route_manager.go`, `net_http.go`, `net_http_doh.go`, `transport.go`, `transfer_encrypt.go`, `provider/main.go`, `proxy_health.go`, `message_pool.go`
+
+Red alerts include an AI-generated diff summary (Gemini 2.0 Flash, free tier).
+
+### Required Secrets
+
+| Secret | Required by |
+|---|---|
+| `GITHUB_TOKEN` | All workflows (auto-provided) |
+| `DISCORD_WEBHOOK` | `upstream_monitor.yml` |
+| `GEMINI_API_KEY` | `upstream_monitor.yml` (red alerts only) |
+| `DOCKERHUB_USERNAME` | `build.yml` |
+| `DOCKERHUB_TOKEN` | `build.yml` |
