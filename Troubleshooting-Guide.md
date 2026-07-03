@@ -88,3 +88,9 @@ UrNetwork logs are notoriously "chatty." Without management, they can grow to se
 In high-volume environments, a pegged CPU can delay the processing of OOB signaling packets.
 *   **Symptoms**: Frequent `Timeout` errors despite a stable network.
 *   **Fix**: If using `--cpus`, ensure the limit is high enough to handle the signaling overhead of your proxy list.
+
+### 100% CPU on Idle Provider (Self-Wake Loop)
+If your provider consumes 100% CPU even with no clients or proxies, it may be affected by the transport mode self-wake bug present in v3.23.0-fix.24.27 through .32 (June 30 - July 2, 2026).
+*   **Symptoms**: Process saturates all available CPU. No increase in network traffic. No error logs. `journalctl` or ramlogs show `setActiveMode spurious call: mode=h1 unchanged` repeating every few seconds.
+*   **Cause**: A `NotifyAll()` in the transport mode selection loop closed the notification channel the loop was waiting on, creating an infinite self-wake feedback loop.
+*   **Fix**: Update to v3.23.0-fix.24.33 or later (`urnet-tools update`). The fix prevents the notification from firing when the mode has not changed.

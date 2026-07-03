@@ -154,6 +154,26 @@ During startup with a large proxy pool, many proxies attempt to authenticate sim
 
 ---
 
+## Runtime — Health Log (+ goroutine count)
+
+```
+❤️ [health] uptime=3h40m1s profile=turbo-v8 heap=1357MiB sys=1955MiB goroutines=508 connections=0 proxies=113
+```
+
+Logs runtime metrics every 5 minutes. `goroutines=N` shows the number of active goroutines — useful for spotting leaks or abnormal activity. A healthy idle provider should have a stable goroutine count. Sustained growth over time indicates a leak.
+
+---
+
+## Runtime — Transport Self-Wake Detection
+
+```
+I0703 [transport] setActiveMode spurious call: mode=h1 unchanged — likely self-wake loop
+```
+
+The `run()` loop called `setActiveMode` with the same mode already active. If this fires repeatedly (more than once per 10 seconds), the transport loop is in a self-wake feedback loop. Update to v3.23.0-fix.24.33 or later to fix. A single occurrence at startup is normal.
+
+---
+
 ## Startup — Provider Info
 
 ```
