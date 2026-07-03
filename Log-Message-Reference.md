@@ -154,6 +154,16 @@ During startup with a large proxy pool, many proxies attempt to authenticate sim
 
 ---
 
+## Startup — Version Banner
+
+```
+❤️ [startup] provider version=v3.23.0-fix.24.33 client_id=... instance_id=...
+```
+
+Logged once after successful authentication, before proxy loading begins. Shows the running binary version, client identity, and session instance ID. The version shown here is the actual linked-in binary version (not an env override).
+
+---
+
 ## Runtime — Health Log (+ goroutine count)
 
 ```
