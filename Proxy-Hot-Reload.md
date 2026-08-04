@@ -28,6 +28,37 @@ The reload is serialized by a mutex — two simultaneous reloads cannot race. If
 
 ---
 
+## Self-Healing: The Hourly Reload Reconciler
+
+Since **v3.23.0-fix.26.5** (#309), the provider also runs an **hourly reload reconciler**
+(`runReloadReconciler`). It fires a reload trigger once per hour **unconditionally**,
+whether or not anything else requested one.
+
+**Why it exists:** `reload()` only ever ran on an explicit trigger (add-source,
+remove-dead, proxy refresh, URL fetch merge, reaper change). A mass-failure event (e.g. a
+transient backend outage) could leave a batch of still-desired proxies stuck out of the
+running set with no future event scheduled to bring them back — observed live on a
+production node where ~3,300 proxies stayed offline for ~22 hours until an unrelated
+`add-source` forced a reload, at which point all of them recovered in one cycle.
+
+The reconciler is deliberately cheap when nothing is wrong: if `running` already matches
+`desired`, `reload()` just logs `+0 added, -0 removed` and returns. It is unconditional —
+not gated behind `URNETWORK_SELF_HEAL`, same tier as the degraded-proxy reaper.
+
+---
+
+## State Reconciliation: No Ghost Entries
+
+Since **v3.23.0-fix.26.5** (#305), `reload()` also prunes `proxy.state` to the **full
+desired set** (config/file + URL cache), not just the running-diff. Previously, a
+dead/offline proxy whose goroutine had already exited was never in the "running" set, so
+its stale `proxy.state` entry was never deleted — accumulating ghost entries that
+`proxy remove-dead` re-reported as "removed" on every run, forever. Now those are pruned
+on the next reload, and `proxy remove-dead` reports accurate removal counts.
+
+
+---
+
 ## Triggering a Reload
 
 ### Native (Linux service)

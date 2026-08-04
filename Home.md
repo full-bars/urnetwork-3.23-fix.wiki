@@ -10,7 +10,7 @@ Detailed technical rationale for the experimental tuning profiles, including con
 ### 2. [Operational Monitoring](Operational-Monitoring)
 How to use the built-in monitoring tools (vnStat, stats script) and interpret the high-signal logs.
 
-### 3. [Troubleshooting Guide](Troubleshooting-Guide)
+### 3. [Troubleshooting Guide](Troubleshooting)
 Common error codes and how to resolve them, specifically focusing on signaling timeouts and resource exhaustion.
 
 ### 4. [Advanced Deployment](Advanced-Deployment)
@@ -24,6 +24,36 @@ How to add and remove proxies from a running provider without restarting, and ho
 
 ### 7. [CI and Release Process](CI-and-Release-Process)
 How the GitHub Actions workflows are structured, how to cut a release tag, and what each workflow does.
+
+### 8. [Installation](Installation)
+Install the provider on Linux, macOS, or Windows (native binary or Docker), including the one-line `install.fullbars.xyz` installer.
+
+### 9. [Configuration](Configuration)
+Environment variables, runtime flags, and configuration reference for the provider.
+
+### 10. [Docker Deployment](Docker-Deployment)
+Production Docker deployment guide: images, env vars, idle-update, and upgrade behavior.
+
+### 11. [Hub Setup](Hub-Setup)
+Run your own hub: initialization, linking, trusted-proxy XFF configuration, and dashboard.
+
+### 12. [Hub Dashboard](Hub-Dashboard)
+The hub dashboard UI: summary cards, charts, proxy management, and rate limiting.
+
+### 13. [Proxy Management](Proxy-Management)
+Managing proxies: file lists, add/remove, hot-reload, health, and traffic views.
+
+### 14. [Proxy URL Sources](Proxy-URL-Sources)
+Feed the provider a live proxy-list URL instead of (or alongside) a static file — fetch cadence, cleanup scope, and runtime `proxy add-source`/`remove-source`.
+
+### 15. [Multi-Container Scaling](Multi-Container-Scaling)
+Running multiple provider containers per host and how to scale out.
+
+### 16. [Traffic Amplification](Traffic-Amplification)
+How the fork's contract and throughput tuning amplifies billable traffic.
+
+### 17. [Troubleshooting](Troubleshooting)
+Common problems and fixes (installer, auth, warmup, proxy health).
 
 ---
 

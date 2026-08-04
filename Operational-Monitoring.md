@@ -8,7 +8,7 @@ Standard UrNetwork logs are often either too quiet or too "noisy." We have promo
 
 *   **`[net][s]select`**: This represents a successful proxy connection handshake. In a healthy high-volume node, you should see a steady stream of these lines.
 *   **`[contract]create`**: Logs every time a new contract is requested from the signaling layer.
-*   **`oob err`**: Logs signaling failures. See the [Troubleshooting Guide](Troubleshooting-Guide) for details on specific OOB errors.
+*   **`oob err`**: Logs signaling failures. See the [Troubleshooting Guide](Troubleshooting) for details on specific OOB errors.
 
 ## 2. Integrated Monitoring Tools
 

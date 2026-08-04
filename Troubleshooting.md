@@ -1,7 +1,5 @@
 # Troubleshooting Guide
 
-High-volume networking introduces specific failure modes related to resource exhaustion and signaling congestion.
-
 ## 1. Exit Codes
 
 Every time the provider binary exits with a non-zero code, it prints a `FATAL [exit <code>]: ...` line to both stderr (visible in `docker logs`) and the ramlog file (`/dev/shm/urnetwork.log`, visible via `logs`). The message describes the failure and explains what happened.
@@ -67,6 +65,10 @@ If your container exits unexpectedly:
 5. **Exit 78** means the JWT expired — the script tried to re-authenticate. Verify `USER_AUTH`/`PASSWORD` or `URNETWORK_AUTH_CODE` are set correctly.
 6. **All other non-zero codes** indicate a configuration or environment problem. The fatal message describes the specific issue.
 
+### Fatal messages always write to both logs and stderr
+
+`shmLogFatal` (the function behind every non-zero exit) writes the `FATAL [exit <code>]` line directly to the ramlog file before calling `os.Exit`. This bypasses the normal log pipe, so the message is never lost to a goroutine scheduling race. It also writes to the original stderr so the message appears in `docker logs` regardless of the ramlog setting. You do not lose the error message no matter how you view logs.
+
 ## 3. Common OOB (Out-of-Band) Errors
 
 The signaling layer is responsible for contract creation and connection handshaking.
@@ -80,17 +82,15 @@ The signaling layer is responsible for contract creation and connection handshak
 ## 4. Resource Exhaustion
 
 ### Disk Space (Log Ballooning)
+
 UrNetwork logs are notoriously "chatty." Without management, they can grow to several gigabytes in hours.
-*   **Symptoms**: "No space left on device" errors, system instability.
-*   **Fix**: Always use Docker log rotation flags (see [Advanced Deployment](Advanced-Advanced-Deployment)).
+
+- **Symptoms**: "No space left on device" errors, system instability.
+- **Fix**: Use Docker log rotation flags (`--log-opt max-size=10m --log-opt max-file=3`) or enable ramlogs (`URNETWORK_RAMLOGS=1`) to redirect output to `/dev/shm`.
 
 ### CPU Starvation
-In high-volume environments, a pegged CPU can delay the processing of OOB signaling packets.
-*   **Symptoms**: Frequent `Timeout` errors despite a stable network.
-*   **Fix**: If using `--cpus`, ensure the limit is high enough to handle the signaling overhead of your proxy list.
 
-### 100% CPU on Idle Provider (Self-Wake Loop)
-If your provider consumes 100% CPU even with no clients or proxies, it may be affected by the transport mode self-wake bug present in v3.23.0-fix.24.27 through .32 (June 30 - July 2, 2026).
-*   **Symptoms**: Process saturates all available CPU. No increase in network traffic. No error logs. `journalctl` or ramlogs show `setActiveMode spurious call: mode=h1 unchanged` repeating every few seconds.
-*   **Cause**: A `NotifyAll()` in the transport mode selection loop closed the notification channel the loop was waiting on, creating an infinite self-wake feedback loop.
-*   **Fix**: Update to v3.23.0-fix.24.33 or later (`urnet-tools update`). The fix prevents the notification from firing when the mode has not changed.
+In high-volume environments, a pegged CPU can delay the processing of OOB signaling packets.
+
+- **Symptoms**: Frequent `Timeout` errors despite a stable network.
+- **Fix**: If using `--cpus`, ensure the limit is high enough to handle the signaling overhead of your proxy list.

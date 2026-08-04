@@ -7,7 +7,9 @@
 | Workflow | File | Triggers |
 |---|---|---|
 | **Build & Test** | `build.yml` | Push to `main` / `fix/v3.23-custom`, any PR, manual |
+| **Dash/POSIX Compatibility** | `dash-compat.yml` | Push to `main` / `fix/v3.23-custom`, PR, manual |
 | **Release Binaries** | `release.yml` | Push a `v*` tag, manual |
+| **Hub Image** | `hub-build.yml` | Push touching `hub/**`, `hub-docker-v*` tags, PR |
 | **CodeQL Security Scan** | `codeql.yml` | Sunday 22:00 UTC weekly, manual |
 | **Upstream Monitor** | `upstream_monitor.yml` | Midnight + noon UTC daily, manual |
 
@@ -19,13 +21,10 @@ Two jobs run **in parallel**:
 
 ### `test-and-lint`
 1. Checks out code with full git history and tags
-2. Sets up Go 1.25 with module cache
+2. Sets up Go 1.26 with module cache
 3. Runs shell installer tests (`scripts/test_provider_install.sh`)
 4. Runs shell fallback logic tests (`scripts/test_fallback_logic.sh`)
-5. Runs Go unit tests across three packages:
-   - Root package (60s timeout) — core networking tests
-   - `provider/` (120s timeout)
-   - `hub/` (30s timeout)
+5. Runs Go unit tests across the root, `provider/`, and `hub/` packages
 6. Runs `go vet` on root, `provider/`, and `hub/`
 7. Runs `govulncheck` (non-blocking — reports CVEs but doesn't fail the build)
 
@@ -41,13 +40,21 @@ Wall-clock time is dominated by the Docker build (~4-8 min with QEMU). The test 
 
 ---
 
+## Dash/POSIX Compatibility (`dash-compat.yml`)
+
+Guards the Linux installer (`scripts/Provider_Install_Linux.sh`, aka `urnet-tools`): it is
+intended to run under dash via `#!/bin/sh`. This workflow rejects bashisms in the
+installer and any published instruction that pipes the installer to bash instead of sh.
+
+---
+
 ## Release Binaries (`release.yml`)
 
 Triggered automatically when a `v*` tag is pushed. Also runnable manually from the Actions tab.
 
 What it does:
-1. Builds native `provider` binaries for `linux/amd64` and `linux/arm64` in parallel (via matrix strategy)
-2. Assembles both binaries into a tarball: `urnetwork-provider-<version>.tar.gz`
+1. Builds native `provider` **and `hub`** binaries via a matrix over `goos: [linux, darwin, windows]` × `goarch: [amd64, arm64]`
+2. Assembles binaries into `urnetwork-provider-<version>.tar.gz` (provider) and a hub tarball
 3. Checks for a matching release notes file at `releases/<version>.md`
    - If found: uses it as the GitHub Release body
    - If not found: auto-generates release notes from git log
@@ -56,11 +63,18 @@ What it does:
 
 ---
 
+## Hub Image (`hub-build.yml`)
+
+Builds and pushes the hub Docker image when `hub/**` changes, when a `hub-docker-v*` tag is
+pushed, or on PRs touching `hub/**`.
+
+---
+
 ## Cutting a Release
 
 1. **Write release notes** (optional but recommended):
    ```bash
-   # Create releases/v3.23.0-fix.20.md with your notes
+   # Create releases/v3.23.0-fix.26.6.md with your notes
    ```
 
 2. **Commit everything** to `main` and push:
@@ -70,8 +84,8 @@ What it does:
 
 3. **Tag and push**:
    ```bash
-   git tag v3.23.0-fix.20
-   git push origin v3.23.0-fix.20
+   git tag v3.23.0-fix.26.6
+   git push origin v3.23.0-fix.26.6
    ```
 
 4. GitHub Actions triggers `release.yml` and `build.yml` automatically. The Docker image will be tagged with both `latest` and the version tag. The binary tarball will appear on the Releases page.
@@ -104,7 +118,7 @@ Three parallel jobs:
 
 Critical files watched: `ip.go`, `transfer.go`, `transfer_contract_manager.go`, `transfer_route_manager.go`, `net_http.go`, `net_http_doh.go`, `transport.go`, `transfer_encrypt.go`, `provider/main.go`, `proxy_health.go`, `message_pool.go`
 
-Red alerts include an AI-generated diff summary (Gemini 2.0 Flash, free tier).
+Red alerts include an AI-generated diff summary (DeepSeek V4 Flash).
 
 ### Required Secrets
 
@@ -112,6 +126,6 @@ Red alerts include an AI-generated diff summary (Gemini 2.0 Flash, free tier).
 |---|---|
 | `GITHUB_TOKEN` | All workflows (auto-provided) |
 | `DISCORD_WEBHOOK` | `upstream_monitor.yml` |
-| `GEMINI_API_KEY` | `upstream_monitor.yml` (red alerts only) |
+| `DEEPSEEK_API_KEY` | `upstream_monitor.yml` (red alerts only) |
 | `DOCKERHUB_USERNAME` | `build.yml` |
 | `DOCKERHUB_TOKEN` | `build.yml` |
