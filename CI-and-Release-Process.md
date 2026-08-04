@@ -106,19 +106,22 @@ Runs a full static analysis of the Go codebase once per week (Sunday nights UTC)
 
 ## Upstream Monitor (`upstream_monitor.yml`)
 
-Runs twice daily (midnight and noon UTC) and watches `urnetwork/connect` for activity that could affect this fork. Sends Discord alerts via `DISCORD_WEBHOOK` secret.
+Runs twice daily (midnight and noon UTC) and watches upstream repos for activity that could affect this fork. Sends Discord alerts via `DISCORD_WEBHOOK` secret.
 
-Three parallel jobs:
+Six parallel jobs:
 
 | Job | What it watches | Alert color |
 |---|---|---|
-| `monitor-critical-files` | PRs (last 12h) touching critical files (ip.go, transfer.go, etc.) | 🔴 Red — requires review |
-| `monitor-all-prs` | Any PR activity on upstream in the last 12h | 🔵 Blue — informational |
-| `monitor-commits` | Commits merged to `main` in the last 12h touching critical files | 🟢 Green — shipped upstream |
+| `monitor-critical-files` | PRs on `urnetwork/connect` (last 12h) touching critical files (ip.go, transfer.go, etc.) | 🔴 Red — requires review |
+| `monitor-all-prs` | Any PR activity on upstream `urnetwork/connect` in the last 12h | 🔵 Blue — informational |
+| `monitor-commits` | Commits merged to `urnetwork/connect` `main` in the last 12h touching critical files | 🟢 Green — shipped upstream |
+| `monitor-sibling-drift` | Commits to `full-bars/connect` (the upstream-tracking sibling fork) touching shared critical files — port check | 🟠 Orange — port check |
+| `monitor-build-releases` | New `urnetwork/build` releases; classifies provider-impact vs client-only | 🟡 Yellow — evaluate |
+| `monitor-sn-repo` | Commits to `urfoundation/sn` (Bittensor subnet repo that absorbed the old provider code) touching `miner/`, `cli/miner/`, `cmd/`, `onchain/`, proto, or dependency files — portability assessment | 🟠 Orange — port check |
 
-Critical files watched: `ip.go`, `transfer.go`, `transfer_contract_manager.go`, `transfer_route_manager.go`, `net_http.go`, `net_http_doh.go`, `transport.go`, `transfer_encrypt.go`, `provider/main.go`, `proxy_health.go`, `message_pool.go`
+Critical files watched on `urnetwork/connect`: `ip.go`, `transfer.go`, `transfer_contract_manager.go`, `transfer_route_manager.go`, `net_http.go`, `net_http_doh.go`, `transport.go`, `transfer_encrypt.go`, `provider/main.go`, `proxy_health.go`, `message_pool.go`
 
-Red alerts include an AI-generated diff summary (DeepSeek V4 Flash).
+AI-generated diff summaries (red/orange/yellow alerts) use a **3-tier fallback chain**: opencode-go gateway first (`opencode-go/deepseek-v4-flash` via the `opencode` CLI), then the DeepSeek API (`deepseek-v4-flash`), then Gemini (`gemini-3.1-flash-lite`). Each tier is skipped if its API key is unset or the call fails.
 
 ### Required Secrets
 
@@ -126,6 +129,8 @@ Red alerts include an AI-generated diff summary (DeepSeek V4 Flash).
 |---|---|
 | `GITHUB_TOKEN` | All workflows (auto-provided) |
 | `DISCORD_WEBHOOK` | `upstream_monitor.yml` |
-| `DEEPSEEK_API_KEY` | `upstream_monitor.yml` (red alerts only) |
+| `OPENCODE_API_KEY` | `upstream_monitor.yml` (AI summaries — primary tier) |
+| `DEEPSEEK_API_KEY` | `upstream_monitor.yml` (AI summaries — fallback tier) |
+| `GEMINI_API_KEY` | `upstream_monitor.yml` (AI summaries — final fallback) |
 | `DOCKERHUB_USERNAME` | `build.yml` |
 | `DOCKERHUB_TOKEN` | `build.yml` |
