@@ -99,7 +99,7 @@ docker run -d \
 
 ### 💡 Resource Usage Tips
 *   **Log Management**: The high-volume command includes `max-size=100m` to prevent logs from consuming your entire disk. This is **highly recommended**.
-*   **CPU Limiting**: If you are on a low-end VPS and want to ensure system stability, add `--cpus=1.0` to the command.
+*   **CPU Limiting**: On a low-end VPS, `--cpus=1.0` caps the container's CPU usage so the provider can't monopolize the host — useful for keeping *other* services responsive. It does **not** make the provider more stable: if the cap is too tight for your proxy count, it can starve the signaling layer and cause contract timeouts. Only set a cap you've measured the provider staying under.
 
 > [!IMPORTANT]
 > If you are managing **1,000+ proxies**, do **NOT** set a CPU limit. Strict CPU capping at high volume is a primary cause of signaling timeouts and connection drops.
