@@ -164,3 +164,17 @@ The fetch cycle is skipped with a logged warning. Already-added proxies from tha
 
 **Does this validate proxies before adding them?**
 No — newly added proxies go through the same warmup and health-tracking lifecycle as any other proxy (see [Proxy Management & Hot-Reloading](Proxy-Management.md#-removing-dead-proxies-interactively)). If a fetched proxy never connects, it'll show as `dead` in `proxy health` and get swept up by cleanup (if scope allows) or by a manual `remove-dead`. An address that connects but repeatedly fails auth is handled separately — it backs off on an escalating schedule and is permanently evicted after 10 give-up cycles (see [Auth Give-Up Backoff & Permanent Eviction](#-auth-give-up-backoff--permanent-eviction)).
+
+---
+
+## Stage-1 Quality Gate and A-F Tiers (v3.23.0-fix.27.0+)
+
+**Does this validate proxies before adding them?** — as of v3.23.0-fix.27.0, **yes, deeper than before**. URL-source proxies that pass stage-0 (SOCKS5 greeting + API CONNECT) are now graded against a sampled block of the backend destination table dialed through the proxy itself before admission:
+
+- **Score** = fraction of sampled hosts that answered a TCP dial (sample_width default 12, per-target timeout_ms default 4000). Only a SynAck counts; silence never convicts. Hostnames resolve through the box own DNS, not the probed proxy.
+- **pass_bar** (default 0.6): proxies scoring below it never spawn. **preferred_bar** (default 0.9): marks preferred tier.
+- **Letter grades** from the score: A >= 0.9, B >= 0.8, C >= 0.7, D >= 0.6, F < 0.6. Admission is a best-first funnel across all sources up to the cache cap; when the cache is full, eviction keeps the highest-tier proxies across all sources.
+- **Paid/file-list proxies** (--proxy_file / internal config) are graded read-only on a 1-3h stale cadence, persisting Score/Graded/Failed/LastGraded to proxy.state — grades never gate, evict, or give up on them.
+- **Kill switch**: ~/.urnetwork/proxy_probe.json with {"enabled": false} restores pre-gate behavior end-to-end.
+
+See the repo docs/Proxy-URL-Sources.md for the full scoring and tuning reference.
