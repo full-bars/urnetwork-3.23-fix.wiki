@@ -55,6 +55,9 @@ How the fork's contract and throughput tuning amplifies billable traffic.
 ### 17. [Troubleshooting](Troubleshooting)
 Common problems and fixes (installer, auth, warmup, proxy health).
 
+### 18. [urnet-tools (Go)](urnet-tools-Go)
+The provider-aware Go rewrite of the fleet ops tool: discovery, targeting, safety model, and the multi-provider migration guide.
+
 ---
 
 ## 🚀 Deployment Instructions
