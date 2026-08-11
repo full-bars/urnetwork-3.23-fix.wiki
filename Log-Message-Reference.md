@@ -249,3 +249,29 @@ r=5607261  (05:26)
 → 5,966 buffers returned in 1 minute = active traffic flowing
 
 A flat `r=` counter that doesn't grow means no sessions are active. A rapidly growing counter means heavy throughput.
+
+## Proxy Grade Summary (v3.23.0-fix.27.0+, #346)
+
+The provider logs a periodic A-F grade snapshot of the running proxy set (default every 5 minutes; see `proxy_grades.json` → `interval_sec`):
+
+```
+[proxy][grade] running: A=12 B=5 C=3 D=1 F=2 ungraded=7 (28 running, 30 tracked)
+[proxy][grade] sources: file A=2 B=1 | url A=10 B=4 C=3 D=1 F=2 ungraded=7
+[proxy][grade] changes vs last round: +A 3, -F 1, 2running
+[proxy][grade] scores: median 0.72, p95 0.95, min 0.10 | stale grades: 2/40
+[proxy][grade] next fetch probe in 4m, next grade refresh in 2h30m
+```
+
+- `running:` — tier distribution + counts (N running, M tracked). Healthy boxes show a normal distribution; a sudden shift toward F/ungraded is the first sign of the whole proxy set degrading.
+- `sources:` — same distribution broken out per source (url vs file/internal).
+- `changes vs last round:` — tier movement since the previous snapshot (+A 3 = three more A's than last round). A large swing means the probe sweep just re-graded a big batch.
+- `scores:` — median/p95/min of graded proxies, plus a stale ratio (graded proxies whose last probe is older than the stale threshold / total graded).
+- `next fetch probe` / `next grade refresh` — countdown to the next URL fetch and grade refresh passes.
+
+Per-proxy tier changes also emit a delta line into the important buffer and the grades.log history:
+
+```
+[proxy][grade] delta 1.2.3.4:1080 A->F (0.92->0.33)
+```
+
+The summary is silenced by `proxy_probe.json {"enabled": false}` (the stage-1 kill switch) or `proxy_grades.json {"enabled": false}`. History lives in `~/.urnetwork/grades/YYYY-MM-DD.log` (private 0600/0700, retention per `retention_days`, default 7).

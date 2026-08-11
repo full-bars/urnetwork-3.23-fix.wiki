@@ -178,3 +178,15 @@ No — newly added proxies go through the same warmup and health-tracking lifecy
 - **Kill switch**: ~/.urnetwork/proxy_probe.json with {"enabled": false} restores pre-gate behavior end-to-end.
 
 See the repo docs/Proxy-URL-Sources.md for the full scoring and tuning reference.
+
+---
+
+## Grade Summary and Grades.log History (v3.23.0-fix.27.0+, #346)
+
+**How do I see what the box is serving, by quality?** — the provider logs a periodic snapshot of the whole running proxy set bucketed by A-F tier:
+
+- **`[proxy][grade] running: A=… B=… C=… D=… F=… ungraded=… (N running, M tracked)`** — every 5 minutes (configurable via `proxy_grades.json` → `interval_sec`; the ticker re-reads the config on each tick, so a live edit takes effect on the next round). Includes a per-source breakdown (`sources: url A=… | file B=…`), the delta vs the previous round (`changes vs last round: +A 3, -F 1, 2running`), score stats (`scores: median 0.72, p95 0.95, min 0.10 | stale grades: 2/40`), and a next-probe countdown.
+- **`[proxy][grade] delta addr ->A (0.00->0.95)`** — emitted when an individual proxy's tier changes (a first-ever grade is suppressed — no fabricated `0.00->x` history). Written to the important buffer and to the history log.
+- **History**: `~/.urnetwork/grades/YYYY-MM-DD.log`, one file per UTC day, retained per `proxy_grades.json` → `retention_days` (default 7), pruned once per day. **Files and dir are private (0600/0700)** — they contain per-proxy endpoints and grades. Writes are fsync'd and serialized across the summary/paid-grader/reaper goroutines.
+- **Silencing**: `proxy_probe.json {"enabled": false}` (the stage-1 kill switch) also silences the summary; `proxy_grades.json {"enabled": false}` disables just the summary. A malformed `proxy_grades.json` is logged once per mtime change instead of silently using defaults.
+- **Config knobs** (`~/.urnetwork/proxy_grades.json`): `enabled` (bool), `interval_sec` (int, default 300), `grades_log` (bool), `retention_days` (int, default 7), `countdown` (bool).
