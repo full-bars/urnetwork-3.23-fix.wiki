@@ -32,7 +32,7 @@ Install the provider on Linux, macOS, or Windows (native binary or Docker), incl
 Environment variables, runtime flags, and configuration reference for the provider.
 
 ### 10. [Docker Deployment](Docker-Deployment)
-Production Docker deployment guide: images, env vars, idle-update, and upgrade behavior.
+Production Docker deployment guide: images, env vars, idle-update, and upgrade behavior. Docker-only operators manage their containers with the host-side `urnet-docker` tool (`curl -fSsL .../install-urnet-docker.sh | sh`).
 
 ### 11. [Hub Setup](Hub-Setup)
 Run your own hub: initialization, linking, trusted-proxy XFF configuration, and dashboard.
