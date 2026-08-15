@@ -25,7 +25,7 @@ curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/s
 Targeting flags are required when more than one provider container exists:
 
 - `--unit <name>` — container name (mapped to the unit).
-- `--user <user>` — OS user.
+- `--user <user>` — container identity (docker discovery sets this to `docker:<containerName>`).
 - `--network <name>` — JWT network name.
 - `--network-id <id>` — JWT network id, the unique identity. Use when two providers share the same network name.
 - `--state-dir <dir>` — provider state directory.

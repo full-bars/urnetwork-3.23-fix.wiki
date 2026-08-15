@@ -8,7 +8,7 @@ Before a candidate proxy is admitted, the provider runs a three-stage check agai
 
 1. **SOCKS5 greeting.** Is this actually a SOCKS5 proxy? The provider sends the protocol greeting and expects a valid version response. Anything else is rejected immediately.
 
-2. **SOCKS5 CONNECT to the API.** Can the proxy reach the platform? The provider asks the proxy to open a CONNECT tunnel to `connect.bringyour.com:443`. A proxy that cannot reach the API is useless and is rejected.
+2. **SOCKS5 CONNECT to the API.** Can the proxy reach the platform? The provider asks the proxy to open a CONNECT tunnel to `api.bringyour.com:443`. A proxy that cannot reach the API is useless and is rejected.
 
 3. **TLS handshake through the proxy.** This is the anti-MITM stage. After the CONNECT succeeds, the provider runs a real TLS handshake through the proxy against the API host. The TLS config pins the server name and uses the system root store. A proxy that relays the handshake transparently passes. A proxy that terminates TLS itself, an intercepting or MITM proxy, presents its own certificate. The handshake fails verification. The proxy is classified as `probeTLSFailed` and is **never admitted** to the pool. It is routed to the reaper's failure and blacklist lifecycle instead.
 

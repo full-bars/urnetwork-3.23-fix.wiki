@@ -9,7 +9,7 @@ Some proxy-list endpoints publish new `ip:port` entries on a rolling basis — s
 ## ⚡ What It Does
 
 Point the provider at a URL and it will:
-- 🌱 **Fetch on an interval** (default every 15 minutes) and add any genuinely new proxies — entries already running, by address, are skipped. This never disturbs already-warmed-up proxies.
+- 🌱 **Fetch on an interval** (default every 1 hour) and add any genuinely new proxies — entries already running, by address, are skipped. This never disturbs already-warmed-up proxies.
 - 🧹 **Optionally clean up dead entries** on a much slower, separate cadence (default every 6 hours) — and only the ones that came from a URL, by default. Proxies you added yourself via a file or `proxy add` are left alone unless you explicitly widen the cleanup scope.
 - 🤝 **Coexist with your existing proxy file.** A URL source is additive — you can run `--proxy_file` and `--proxy_url` at the same time. They share one hot-reload pipeline (see [Proxy Management & Hot-Reloading](Proxy-Management.md)).
 
@@ -61,7 +61,7 @@ docker run -d \
 | Flag | Env var | Default | What it controls |
 | :--- | :--- | :--- | :--- |
 | `--proxy_url=<url>` | `PROXY_URL` | — | The live source. Pass multiple times (or comma-separate the env var) for more than one source. |
-| `--proxy_url_refresh=<duration>` | `PROXY_URL_REFRESH` | `15m` | How often to fetch and add new entries. |
+| `--proxy_url_refresh=<duration>` | `PROXY_URL_REFRESH` | `1h` | How often to fetch and add new entries. |
 | `--proxy_url_max=<n>` | `PROXY_URL_MAX` | `500` | Caps total URL-sourced proxies (`0` = unlimited). Once hit, new entries are skipped until cleanup or restart frees room — existing proxies are never evicted to make space. |
 | `--proxy_dead_cleanup_scope=url\|all\|none` | `PROXY_DEAD_CLEANUP_SCOPE` | `url` | Which proxies the automatic cleanup is allowed to remove. `none` disables it entirely (manual `proxy remove-dead` still works regardless). |
 | `--proxy_dead_cleanup_interval=<duration>` | `PROXY_DEAD_CLEANUP_INTERVAL` | `6h` | How often the automatic cleanup runs, when scope isn't `none`. |
@@ -176,7 +176,7 @@ No — newly added proxies go through the same warmup and health-tracking lifecy
 - **Score** = fraction of sampled hosts that answered a TCP dial (sample_width default 12, per-target timeout_ms default 4000). Only a SynAck counts; silence never convicts. Hostnames resolve through the box own DNS, not the probed proxy.
 - **pass_bar** (default 0.6): proxies scoring below it never spawn. **preferred_bar** (default 0.9): marks preferred tier.
 - **Letter grades** from the score: A >= 0.9, B >= 0.8, C >= 0.7, D >= 0.6, F < 0.6. Admission is a best-first funnel across all sources up to the cache cap; when the cache is full, eviction keeps the highest-tier proxies across all sources.
-- **Paid/file-list proxies** (--proxy_file / internal config) are graded read-only on a 1-3h stale cadence, persisting Score/Graded/Failed/LastGraded to proxy.state — grades never gate, evict, or give up on them.
+- **Paid/file-list proxies** (--proxy_file / internal config) are graded read-only on a 6h calm / 3h hot stale cadence, persisting Score/Graded/Failed/LastGraded to proxy.state — grades never gate, evict, or give up on them.
 
 #### Earn-skip: paid proxies are not re-probed while earning
 

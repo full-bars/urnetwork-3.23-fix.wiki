@@ -26,7 +26,7 @@
 | `URNETWORK_REPORT_INTERVAL` | `5m` | How often bandwidth reports are posted to `URNETWORK_REPORT_URL`. Accepts Go duration strings such as `30s` or `2m`. Minimum `10s`. The `5m` default keeps the hub's historical SQLite write volume modest across a large fleet; lower it where a more live dashboard matters. |
 | `URNETWORK_MESSAGE_POOL_SHARD_COUNT` | `16` | Number of internal mutex shards per message-pool size class. Higher values reduce lock contention at high packet rates. Must be a power of two, 1–256. Set to `1` to disable sharding (pre-v24.35 behavior). Sane values: `8` (moderate), `16` (default), `32` (high-pps tier3+). |
 | `PROXY_URL` | - | Live proxy list URL, fetched and merged on an interval. Comma-separate for multiple sources. See [Proxy URL Sources](Proxy-URL-Sources.md). |
-| `PROXY_URL_REFRESH` | `15m` | How often `PROXY_URL` is re-fetched to add new entries. |
+| `PROXY_URL_REFRESH` | `1h` | How often `PROXY_URL` is re-fetched to add new entries. |
 | `PROXY_URL_MAX` | `500` | Caps total proxies sourced from `PROXY_URL`. `0` = unlimited. |
 | `PROXY_DEAD_CLEANUP_SCOPE` | `url` | `none`, `url`, or `all` — which sources the automatic dead-proxy cleanup may touch. |
 | `PROXY_DEAD_CLEANUP_INTERVAL` | `6h` | Base cadence of the automatic cleanup job, when scope isn't `none` (shrinks under pressure when self-heal is on). |
@@ -36,6 +36,9 @@
 | `URNETWORK_HEARTBEAT_INTERVAL` | `15s` | Provider heartbeat cadence to the hub (minimum `5s`). Shortening it fleet-wide can thundering-herd the hub. |
 | `URNETWORK_PUBLIC_IP` | `<detected>` | Override the public IP shown in the dashboard identity label. Display only; does not change the actual egress IP. Auto-set by the Docker startup scripts. |
 | `URNETWORK_SHM_LOG` | `/dev/shm/urnetwork.log` | Path for the RAM log. |
+| `URNETWORK_PROXY_HEALTH_DIR` | `<home>/.urnetwork` | Directory for the persistent `proxy_health.state` and `proxy_traffic.state` files (Docker: `/root/.urnetwork`). |
+| `URNETWORK_CONTAINER_NAME` | `<container-id>` | Container name used in the copy-paste `docker exec <name> tail -f` hint for RAM logs. Set it for a readable hint in container deployments. |
+| `WARP_HOST` | `<hostname>` | Override the host string reported by the warp status endpoint. Niche; only the warp diagnostics use it. |
 
 ## DNS-over-HTTPS and certificate pinning
 
@@ -54,9 +57,6 @@ Renewals are serialized process-wide. They route through the adaptive rate limit
 The fresh JWT keeps the same client_id. It is hot-swapped into the out-of-band path and transport, then persisted. A store-write failure deliberately keeps the old token armed, so a failed write never leaves the proxy with no token.
 
 This is why proxies stay authenticated without intervention. If a box starts showing 401s, the renewal watcher is the first place to look.
-| `URNETWORK_PROXY_HEALTH_DIR` | `<home>/.urnetwork` | Directory for the persistent `proxy_health.state` and `proxy_traffic.state` files (Docker: `/root/.urnetwork`). |
-| `URNETWORK_CONTAINER_NAME` | `<container-id>` | Container name used in the copy-paste `docker exec <name> tail -f` hint for RAM logs. Set it for a readable hint in container deployments. |
-| `WARP_HOST` | `<hostname>` | Override the host string reported by the warp status endpoint. Niche; only the warp diagnostics use it. |
 
 ## 📝 Critical Event Log
 
