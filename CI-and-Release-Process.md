@@ -63,6 +63,14 @@ What it does:
 4. Creates a GitHub Release with the tarball attached
    - Tags containing `-rc`, `-alpha`, or `-beta` are marked pre-release automatically
 
+The release publishes right after the builds finish. It does not wait for malware scanning. VirusTotal and ClamAV scans run afterward, in a separate job that runs in parallel with nothing blocking on it. The scans append their verdict to the release body once done. They never delay or block publication. NOTE: a malware hit is reported loudly in the release body, but it does not unpublish the release.
+
+---
+
+## Pre-Release Shakedown (`shakedown.yml`)
+
+Runs a live droplet test against the freshly tagged release. It waits for the release workflow's own conclusion instead of running on a fixed timer. This keeps the droplet test aligned with the actual release build. If the release build fails, the shakedown fails fast instead of testing a stale or missing artifact.
+
 ---
 
 ## Hub Image (`hub-build.yml`)

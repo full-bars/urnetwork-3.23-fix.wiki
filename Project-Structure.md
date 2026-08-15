@@ -94,7 +94,11 @@ urnetwork-3.23-fix/
 │
 ├── .github/workflows/
 │   ├── build.yml                 # CI: parallel test-and-lint + build-and-push Docker (multi-arch)
+│   ├── dash-compat.yml           # Guards the Linux installer against bashisms (must run under dash)
 │   ├── release.yml               # Tags a new release and uploads provider binaries
+│   ├── shakedown.yml             # Pre-release droplet test, triggered off release.yml's conclusion
+│   ├── shakedown-sweeper.yml     # Every 15 minutes: cleans up stray shakedown droplets
+│   ├── hub-build.yml             # Builds and pushes the hub Docker image
 │   ├── codeql.yml                # Weekly scheduled CodeQL security scan
 │   └── upstream_monitor.yml      # Twice-daily: watch urnetwork/connect PRs and commits, Discord alerts
 │
