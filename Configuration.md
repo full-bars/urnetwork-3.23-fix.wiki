@@ -37,6 +37,8 @@
 | `URNETWORK_PUBLIC_IP` | `<detected>` | Override the public IP shown in the dashboard identity label. Display only; does not change the actual egress IP. Auto-set by the Docker startup scripts. |
 | `URNETWORK_SHM_LOG` | `/dev/shm/urnetwork.log` | Path for the RAM log. |
 | `URNETWORK_PROXY_HEALTH_DIR` | `<home>/.urnetwork` | Directory for the persistent `proxy_health.state` and `proxy_traffic.state` files (Docker: `/root/.urnetwork`). |
+| `URNETWORK_CONTAINER_NAME` | `<container-id>` | Container name used in the copy-paste `docker exec <name> tail -f` hint for RAM logs. Set it for a readable hint in container deployments. |
+| `WARP_HOST` | `<hostname>` | Override the host string reported by the warp status endpoint. Niche; only the warp diagnostics use it. |
 
 ## 📝 Critical Event Log
 
