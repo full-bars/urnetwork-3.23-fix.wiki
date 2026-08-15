@@ -282,6 +282,16 @@ The hub dashboard is optimized to handle large fleets efficiently:
 | Heap | Go heap memory (MiB) |
 | Conns | Active network connections |
 
+### Contract acquisition rate (WinPct)
+
+The hub shows each proxy's contract success rate. This comes from a per-proxy ring buffer in the provider (`contract_metrics.go`).
+
+The buffer tracks contract acquisitions against denials. It uses two rings: a fine ring of 10-second buckets covering 70 minutes, and a coarse ring of 10-minute buckets covering 24 hours. The per-proxy footprint is about 6.8 KB.
+
+The signal feeds the win-percentage shown for each proxy over the 15-minute, 1-hour, and 24-hour windows. A proxy whose contract acquisitions keep being denied shows a low win rate, which is a health signal that it is not competing effectively for traffic.
+
+The metrics are generation-tagged. When a proxy is retired, its late callbacks cannot inflate the numbers of its replacement.
+
 - **Sortable**: Click any column header to sort ascending/descending
 - **Sort indicator**: ▼ (descending) or ▲ (ascending) arrow in the active sort column
 - **Default sort**: By proxy count (highest first)

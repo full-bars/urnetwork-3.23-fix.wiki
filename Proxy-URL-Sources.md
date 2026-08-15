@@ -71,6 +71,8 @@ docker run -d \
 
 ---
 
+> **See also:** [Proxy Admission Pipeline](Proxy-Admission-Pipeline) — how candidate proxies are probed (SOCKS5 + TLS/MITM check) and admitted before grading.
+
 ## 📄 Supported List Format
 
 v1 supports plain-text lists only, one proxy per line — the same format `--proxy_file` already accepts, plus an optional `socks5://` prefix:
@@ -175,6 +177,16 @@ No — newly added proxies go through the same warmup and health-tracking lifecy
 - **pass_bar** (default 0.6): proxies scoring below it never spawn. **preferred_bar** (default 0.9): marks preferred tier.
 - **Letter grades** from the score: A >= 0.9, B >= 0.8, C >= 0.7, D >= 0.6, F < 0.6. Admission is a best-first funnel across all sources up to the cache cap; when the cache is full, eviction keeps the highest-tier proxies across all sources.
 - **Paid/file-list proxies** (--proxy_file / internal config) are graded read-only on a 1-3h stale cadence, persisting Score/Graded/Failed/LastGraded to proxy.state — grades never gate, evict, or give up on them.
+
+#### Earn-skip: paid proxies are not re-probed while earning
+
+Re-probing a paid proxy costs real money. Each probe sends traffic through that proxy, and the operator pays for it. So the grader checks whether a paid proxy produced a positive billable delta in the last 15 minutes before deciding to re-probe it (`earn_tracker.go`).
+
+A paid proxy with a positive billable delta is skipped. It is demonstrably alive and earning. Spending probe traffic on it would be waste.
+
+The check keys on the **delta**, not the cumulative counter. A proxy that earned once early and then died does not look earning forever. Its billable delta stops advancing, so the next stale-cadence probe catches it.
+
+A hard **24-hour force-probe ceiling** bounds the skip. A proxy that earned recently is still force-probed once a day, so a silently-dead proxy cannot hide behind an old earning window forever.
 - **Kill switch**: ~/.urnetwork/proxy_probe.json with {"enabled": false} restores pre-gate behavior end-to-end.
 
 See the repo docs/Proxy-URL-Sources.md for the full scoring and tuning reference.

@@ -36,6 +36,24 @@
 | `URNETWORK_HEARTBEAT_INTERVAL` | `15s` | Provider heartbeat cadence to the hub (minimum `5s`). Shortening it fleet-wide can thundering-herd the hub. |
 | `URNETWORK_PUBLIC_IP` | `<detected>` | Override the public IP shown in the dashboard identity label. Display only; does not change the actual egress IP. Auto-set by the Docker startup scripts. |
 | `URNETWORK_SHM_LOG` | `/dev/shm/urnetwork.log` | Path for the RAM log. |
+
+## DNS-over-HTTPS and certificate pinning
+
+The provider resolves DNS through a DNS-over-HTTPS (DoH) resolver. That includes the probe-target hostnames used for grading and the tunnel's own resolver.
+
+The DoH client pins the production CA certificate. The CA is embedded in the binary (`net_tls_ca.pem`) and used as the TLS root store for DoH connections. DNS lookups therefore trust only the pinned CA, not the full system pool. This protects DNS from CA-level tampering.
+
+Operators running a hardened setup should know this: the provider does not silently trust a newly installed system CA for its DNS traffic.
+
+## Client JWT renewal
+
+Each proxy runs a renewal watcher (`renewal_watcher.go`). It re-mints the proxy client JWT before it expires. The default is 12 hours before expiry. It also renews immediately on a backend 401 or on repeated data-plane auth failures.
+
+Renewals are serialized process-wide. They route through the adaptive rate limiter. A 50- to 60-proxy box cannot stampede the API with simultaneous renewals.
+
+The fresh JWT keeps the same client_id. It is hot-swapped into the out-of-band path and transport, then persisted. A store-write failure deliberately keeps the old token armed, so a failed write never leaves the proxy with no token.
+
+This is why proxies stay authenticated without intervention. If a box starts showing 401s, the renewal watcher is the first place to look.
 | `URNETWORK_PROXY_HEALTH_DIR` | `<home>/.urnetwork` | Directory for the persistent `proxy_health.state` and `proxy_traffic.state` files (Docker: `/root/.urnetwork`). |
 | `URNETWORK_CONTAINER_NAME` | `<container-id>` | Container name used in the copy-paste `docker exec <name> tail -f` hint for RAM logs. Set it for a readable hint in container deployments. |
 | `WARP_HOST` | `<hostname>` | Override the host string reported by the warp status endpoint. Niche; only the warp diagnostics use it. |
