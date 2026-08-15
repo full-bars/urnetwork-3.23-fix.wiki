@@ -58,6 +58,12 @@ What provider, hub, and tool log lines mean and how to read them.
 ### 18. [urnet-tools (Go)](urnet-tools-Go)
 The provider-aware Go rewrite of the fleet ops tool: discovery, targeting, safety model, and the multi-provider migration guide.
 
+### 19. [Proxy Admission Pipeline](Proxy-Admission-Pipeline)
+How the provider probes, verifies, and grades proxies before admitting them: the three-stage probe, MITM detection, the 150-endpoint target table, and the auth admission gate.
+
+### 20. [Egress Security Policy (DPI)](Egress-Security-Policy)
+The layered packet-inspection policy: CFAA endpoint reputation, DMCA BitTorrent detection, and the web-standard matcher.
+
 ---
 
 ## 🚀 Deployment Instructions
