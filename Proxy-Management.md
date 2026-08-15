@@ -50,7 +50,7 @@ docker exec -it urfix urnet-tools proxy refresh
 **What it does:** The command reads your updated configuration, compares it against the live running state, and displays a diff of what will be added and removed. It will then ask for your confirmation before applying the changes to the live provider.
 
 > [!TIP]
-> Triggering a reload that results in an **empty proxy list** will exit the provider cleanly. This can be used as a controlled shutdown mechanism without sending a hard `SIGTERM`.
+> Triggering a reload that resolves to an **empty proxy list** is skipped as a safety guard. The provider treats it as an accidental wipe and keeps running with its existing proxies. To stop the provider, use a normal shutdown (`SIGTERM` or `urnet-tools stop`).
 
 ---
 
@@ -130,10 +130,10 @@ docker exec -it urfix proxy-health                   # Docker
 >
 > When you first deploy proxies or add new ones to your list, they appear as `dead` in the health report during an initial startup period. This is **not** a sign they're broken—it's how the system stages massive deployments.
 >
-> **Why:** The backend cannot handle thousands of proxies authenticating all at once, so the provider staggers them with a 100ms delay between each proxy. This means:
-> - A 1,000-proxy deployment takes ~100 seconds to fully initialize
-> - A 5,000-proxy deployment takes ~8 minutes
-> - A 10,000-proxy deployment takes ~17 minutes
+> **Why:** The backend cannot handle thousands of proxies authenticating all at once, so the provider staggers them. File-sourced proxies start 150 ms apart; URL-sourced proxies start 500 ms apart. Each start has up to +1x random jitter. This means:
+> - A 1,000-proxy file deployment takes ~2.5 minutes to fully initialize
+> - A 1,000-proxy URL-sourced deployment takes ~8 minutes
+> - A 5,000-proxy URL-sourced deployment takes ~42 minutes
 >
 > During this time, proxies show as `dead` simply because they haven't connected yet—not because they're broken.
 >

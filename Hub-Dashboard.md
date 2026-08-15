@@ -93,20 +93,20 @@ journalctl --user -fu urnetwork-hub.service
 
 #### TLS Hub Setup (Built-in HTTPS)
 
-The hub has built-in TLS with self-signed cert and trust-on-first-use pinning — no reverse proxy needed:
+The hub has built-in TLS with a password-derived CA — no reverse proxy needed:
 
 ```sh
 # Enable TLS on the hub (restarts it with HTTPS on :8443)
 urnet-tools hub init
 
-# Get the fingerprint (also printed by hub init) and pin it on a remote provider
+# Verify TLS works from a provider
 urnet-tools hub test https://HUB_IP:8443    # verify TLS works
 
 # From the provider machine, pin the hub's cert and point reports at it
 urnet-tools hub link https://HUB_IP:8443
 ```
 
-The hub auto-generates an ECDSA P-256 cert on first boot with TLS enabled. The provider stores the pinned SHA-256 fingerprint in `~/.urnetwork/hub.pin` and verifies it on every connection. Mismatch = connection refused + debug info written to `/tmp/hub-tls-debug.txt`.
+The hub derives an Ed25519 CA from the hub CA password (`hub init`) and issues an ECDSA P-256 leaf cert rotated every 48 hours. Providers verify the hub certificate against the CA cert stored in `~/.urnetwork/hub_ca.pem` (written by `urnet-tools hub link`). No trust-on-first-use pinning. The legacy `hub.pin` fingerprint file is deprecated; re-run `urnet-tools hub link` to switch to CA-based trust.
 
 ---
 
@@ -171,7 +171,7 @@ The `report` command writes to `~/.urnetwork/report_url`, which the provider re-
 
 **Runtime (Docker -- no restart):**
 
-The `urnet-tools.ps1` PowerShell wrapper executes these commands inside the container via `docker exec`:
+The `urnet-tools` Go tool executes these commands inside the container via `docker exec`:
 
 ```powershell
 # Set or change
@@ -195,7 +195,7 @@ The hub supports two approaches for encrypted reporting:
 
 ### Built-in TLS (No Reverse Proxy Needed)
 
-The hub has a built-in TLS listener on `:8443` with auto-generated self-signed ECDSA P-256 cert. Providers pin the cert fingerprint via `urnet-tools hub link https://HUB_IP:8443`. Best for deployments inside a trusted network (e.g., VPN between fleet nodes).
+The hub has a built-in TLS listener on `:8443`. Its identity comes from a password-derived Ed25519 CA, and providers verify against `~/.urnetwork/hub_ca.pem` after `urnet-tools hub link https://HUB_IP:8443`. Best for deployments inside a trusted network (e.g., VPN between fleet nodes).
 
 ### Reverse Proxy (For Public-Facing Hubs)
 
@@ -271,7 +271,10 @@ The hub dashboard is optimized to handle large fleets efficiently:
 - **JSON-only auto-refresh** — the 30-second auto-refresh fetches lightweight node metadata via `/api/nodes` and updates the DOM in place; also triggered immediately by SSE push from `GET /api/events` when reports or heartbeats land
 - **Rate limiting** — per-IP rate limiter (60 req/min) protects against accidental or malicious request floods; `/api/report` is exempt so provider reports are never blocked
 - **Stale node eviction** — nodes that haven't reported in 15 minutes are automatically removed from the in-memory dashboard; they reappear when they report again
-- **History query safety** — history queries are capped at 7 days (168 hours) and 10,000 rows |
+- **History query safety** — history queries are capped at 7 days (168 hours) and 10,000 rows. The node table columns are:
+
+| Column | Meaning |
+|---|---|
 | RX | Total received bytes / billable received (smaller text) |
 | TX | Total transmitted bytes / billable transmitted |
 | In Mbps | Inbound traffic rate (delta-based) |

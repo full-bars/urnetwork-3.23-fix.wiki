@@ -412,16 +412,16 @@ docker exec -it <container> sh -c 'cat "$HOME/.urnetwork/report_url" 2>/dev/null
 docker exec -it <container> sh -c 'rm -f "$HOME/.urnetwork/report_url"'
 ```
 
-Or use the PowerShell wrapper (`urnet-tools.ps1`) which handles `docker exec` transparently:
+Or use the `urnet-tools` Go tool, which handles `docker exec` transparently (the legacy `urnet-tools.ps1` wrapper is deprecated):
 ```powershell
 urnet-tools report http://HUB_IP:8080
 urnet-tools report
 urnet-tools report off
 ```
 
-## ♻️ Hot-Restart
+## ♻️ JWT Reuse Across Restarts (`URNETWORK_HOT_RESTART`)
 
-Client JWTs are reused across restarts by default (no env var needed since v3.23.0-fix.26). The write path has been un-gated since v25.15, so JWTs were already being saved on every auth cycle — now the read path follows suit.
+Client JWTs are reused across restarts by default (no env var needed since v3.23.0-fix.26). The write path has been un-gated since v25.15, so JWTs were already being saved on every auth cycle — now the read path follows suit. This is distinct from `urnet-tools hot-restart`, which is a restart action for the provider service.
 
 **Disabling:**
 ```bash

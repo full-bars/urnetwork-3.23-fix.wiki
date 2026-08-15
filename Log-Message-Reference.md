@@ -230,7 +230,7 @@ Logged every 30 seconds during startup. Shows how many proxies have completed au
 - `✓` prefix — warmup complete, all proxies up
 - `⚠` prefix — warmup complete but some proxies failed to come up
 
-Each proxy is staggered by `n × URNETWORK_PROXY_STAGGER_MS` ± 50% jitter to spread WebSocket dials and avoid thundering-herd on the platform. With 1000 proxies at the default 1000ms stagger, full warmup takes roughly 16-17 minutes.
+Proxies are staggered to spread WebSocket dials and avoid thundering-herd on the platform. File-sourced proxies start 150 ms apart; URL-sourced proxies start 500 ms apart, with up to +1x random jitter. The stagger is not configurable. With 1000 URL-sourced proxies, full warmup takes roughly 8 minutes.
 
 **What to watch for:**
 - `up` count plateauing well below total — some proxies may be dead or credentials rejected

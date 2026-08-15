@@ -76,9 +76,8 @@ urnet-tools stop
 urnet-tools restart
 urnet-tools status
 
-# Hot-restart toggle
-urnet-tools hot-restart on
-urnet-tools hot-restart off
+# Hot-restart the provider (restart the service, keeping the client identity)
+urnet-tools hot-restart
 
 # Session save/load
 urnet-tools session save backup.urnsession
@@ -163,9 +162,8 @@ urnet-tools proxy summary
 # View logs
 urnet-tools logs
 
-# Hot-restart toggle
-urnet-tools hot-restart on
-urnet-tools hot-restart off
+# Hot-restart the provider (restart the service, keeping the client identity)
+urnet-tools hot-restart
 
 # Session save/load
 urnet-tools session save C:\Users\You\backup.urnsession

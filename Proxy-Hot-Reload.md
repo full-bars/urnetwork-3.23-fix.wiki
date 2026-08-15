@@ -125,4 +125,3 @@ Proxies are identified by address (`host:port`) and credentials. A proxy that ap
 | Variable | Purpose |
 |---|---|
 | `URNETWORK_PROXY_FILE` | Path to the proxy list file (default: `~/.urnetwork/proxy.txt`) |
-| `URNETWORK_PROXY_STAGGER_MS` | Base stagger ms per newly added proxy on reload (default: 1000, min: 10) |

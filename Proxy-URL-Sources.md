@@ -10,7 +10,7 @@ Some proxy-list endpoints publish new `ip:port` entries on a rolling basis — s
 
 Point the provider at a URL and it will:
 - 🌱 **Fetch on an interval** (default every 15 minutes) and add any genuinely new proxies — entries already running, by address, are skipped. This never disturbs already-warmed-up proxies.
-- 🧹 **Optionally clean up dead entries** on a much slower, separate cadence (default once a day) — and only the ones that came from a URL, by default. Proxies you added yourself via a file or `proxy add` are left alone unless you explicitly widen the cleanup scope.
+- 🧹 **Optionally clean up dead entries** on a much slower, separate cadence (default every 6 hours) — and only the ones that came from a URL, by default. Proxies you added yourself via a file or `proxy add` are left alone unless you explicitly widen the cleanup scope.
 - 🤝 **Coexist with your existing proxy file.** A URL source is additive — you can run `--proxy_file` and `--proxy_url` at the same time. They share one hot-reload pipeline (see [Proxy Management & Hot-Reloading](Proxy-Management.md)).
 
 ---
@@ -62,12 +62,12 @@ docker run -d \
 | :--- | :--- | :--- | :--- |
 | `--proxy_url=<url>` | `PROXY_URL` | — | The live source. Pass multiple times (or comma-separate the env var) for more than one source. |
 | `--proxy_url_refresh=<duration>` | `PROXY_URL_REFRESH` | `15m` | How often to fetch and add new entries. |
-| `--proxy_url_max=<n>` | `PROXY_URL_MAX` | unlimited | Caps total URL-sourced proxies. Once hit, new entries are skipped until cleanup or restart frees room — existing proxies are never evicted to make space. |
-| `--proxy_dead_cleanup_scope=url\|all\|none` | `PROXY_DEAD_CLEANUP_SCOPE` | `none` | Which proxies the **automatic** daily cleanup is allowed to remove. `none` disables it entirely (manual `proxy remove-dead` still works regardless). |
-| `--proxy_dead_cleanup_interval=<duration>` | `PROXY_DEAD_CLEANUP_INTERVAL` | `24h` | How often the automatic cleanup runs, when scope isn't `none`. |
+| `--proxy_url_max=<n>` | `PROXY_URL_MAX` | `500` | Caps total URL-sourced proxies (`0` = unlimited). Once hit, new entries are skipped until cleanup or restart frees room — existing proxies are never evicted to make space. |
+| `--proxy_dead_cleanup_scope=url\|all\|none` | `PROXY_DEAD_CLEANUP_SCOPE` | `url` | Which proxies the automatic cleanup is allowed to remove. `none` disables it entirely (manual `proxy remove-dead` still works regardless). |
+| `--proxy_dead_cleanup_interval=<duration>` | `PROXY_DEAD_CLEANUP_INTERVAL` | `6h` | How often the automatic cleanup runs, when scope isn't `none`. |
 
 > [!TIP]
-> **If you're pulling from a free/public list:** set `--proxy_dead_cleanup_scope=url`. That way the provider keeps adding fresh entries every 15 minutes and quietly retires ones that never panned out once a day — but it will never touch proxies from your own hand-curated file.
+> **If you're pulling from a free/public list:** set `--proxy_dead_cleanup_scope=url`. That way the provider keeps adding fresh entries every 15 minutes and quietly retires ones that never panned out every 6 hours — but it will never touch proxies from your own hand-curated file.
 
 ---
 
@@ -88,11 +88,11 @@ Blank lines and `#` comments are ignored. Lines with a non-`socks5://` protocol 
 
 ## 🧹 How Cleanup Scope Works
 
-Every proxy is tagged internally with where it came from: `url`, `file`, or `internal` (i.e. added via `proxy add`). The `--proxy_dead_cleanup_scope` flag controls which of those tags the **automatic** daily job is allowed to act on:
+Every proxy is tagged internally with where it came from: `url`, `file`, or `internal` (i.e. added via `proxy add`). The `--proxy_dead_cleanup_scope` flag controls which of those tags the **automatic** cleanup job is allowed to act on:
 
 | Scope | Behavior |
 | :--- | :--- |
-| `none` (default) | Automatic cleanup never runs. You prune dead proxies yourself with `urnet-tools proxy remove-dead`. |
+| `none` | Automatic cleanup never runs. You prune dead proxies yourself with `urnet-tools proxy remove-dead`. |
 | `url` | Automatic cleanup only ever removes dead proxies that came from a `--proxy_url` source. Your file/`proxy add` entries are never touched automatically. |
 | `all` | Automatic cleanup treats every source the same — equivalent to running `proxy remove-dead --all` once a day. |
 
