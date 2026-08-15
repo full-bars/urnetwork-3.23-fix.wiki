@@ -52,8 +52,8 @@ Running multiple provider containers per host and how to scale out.
 ### 16. [Traffic Amplification](Traffic-Amplification)
 How the fork's contract and throughput tuning amplifies billable traffic.
 
-### 17. [Troubleshooting](Troubleshooting)
-Common problems and fixes (installer, auth, warmup, proxy health).
+### 17. [Log Message Reference](Log-Message-Reference)
+What provider, hub, and tool log lines mean and how to read them.
 
 ### 18. [urnet-tools (Go)](urnet-tools-Go)
 The provider-aware Go rewrite of the fleet ops tool: discovery, targeting, safety model, and the multi-provider migration guide.
@@ -74,6 +74,7 @@ docker run -d \
   --cap-add=NET_RAW \
   --sysctl net.ipv4.ip_forward=1 \
   -e BUILD='jwt' \
+  -v urnetwork_config:/root/.urnetwork \
   -v /path/to/your/proxy.txt:/app/proxy.txt \
   ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_AUTH_CODE_HERE
 ```
@@ -94,6 +95,7 @@ docker run -d \
   --sysctl net.ipv4.ip_forward=1 \
   -e BUILD='jwt' \
   -e ENABLE_VNSTAT=true \
+  -v urnetwork_config:/root/.urnetwork \
   -v vnstat_data:/var/lib/vnstat \
   -v /path/to/your/proxy.txt:/app/proxy.txt \
   -p 8080:8080 \
