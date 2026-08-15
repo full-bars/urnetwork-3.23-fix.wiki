@@ -64,6 +64,9 @@ How the provider probes, verifies, and grades proxies before admitting them: the
 ### 20. [Egress Security Policy (DPI)](Egress-Security-Policy)
 The layered packet-inspection policy: CFAA endpoint reputation, DMCA BitTorrent detection, and the web-standard matcher.
 
+### 21. [urnet-docker (Host-Side Tool)](urnet-docker)
+The host-side CLI for managing provider containers: providers, exec, restart, logs, update.
+
 ---
 
 ## 🚀 Deployment Instructions

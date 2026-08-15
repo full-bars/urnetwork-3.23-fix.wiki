@@ -1,0 +1,48 @@
+# urnet-docker (Host-Side Tool)
+
+`urnet-docker` is the host-side CLI for managing provider Docker containers. It lives on the host, not inside a container. It identifies containers by the JWT inside them, runs commands through `docker exec`, and can update its own binary.
+
+Install with the one-line installer:
+
+```bash
+curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/scripts/install-urnet-docker.sh | sh
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `providers` (`list`, `ps`) | List all provider containers, identified by the in-container JWT. |
+| `status [target]` | Detailed status of one container. |
+| `exec [target flags] [--] <cmd...>` | Run a command inside the container. Target flags must come before the command. Use `--` to forward inner flags verbatim. Example: `urnet-docker exec --unit <name> -- urnet-tools proxy add --proxy_file=/tmp/p.txt`. |
+| `restart [target]` | Restart the container. |
+| `update` (`self-update`) | Update the tool binary itself. Containers update by image pull, not by this command. Host-side only; never run inside a container. |
+| `logs [target] [N]` | Follow the container logs (last N lines, default 250). RAMLOGS-aware: streams `/dev/shm` when RAM logs are enabled, else `docker logs`. Uses an interactive picker when multiple providers exist. |
+| `version` | Print the tool version. |
+
+## Targeting
+
+Targeting flags are required when more than one provider container exists:
+
+- `--unit <name>` — container name (mapped to the unit).
+- `--user <user>` — OS user.
+- `--network <name>` — JWT network name.
+- `--network-id <id>` — JWT network id, the unique identity. Use when two providers share the same network name.
+- `--state-dir <dir>` — provider state directory.
+
+One container needs no flag. Multiple containers with no target is refused, never silently guessed.
+
+## Relation to urnet-tools
+
+The two tools split the provider world by how the provider runs:
+
+- `urnet-tools` manages **systemd or native** providers on the host.
+- `urnet-docker` manages **containerized** providers.
+
+The same targeting concepts and safety model apply to both. See [urnet-tools (Go)](urnet-tools-Go) for the full tool reference.
+
+## Safety
+
+- `exec` refuses to run inside a container. It always operates from the host.
+- Targeting is explicit. A multi-container host with no target is refused.
+- `update` is host-side only. It never touches containers.

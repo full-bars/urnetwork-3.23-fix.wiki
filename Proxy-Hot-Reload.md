@@ -88,7 +88,7 @@ Or write the trigger file directly from the host if you have access to the named
 
 ## What Happens During a Reload
 
-1. The watcher reads the proxy source file (`URNETWORK_PROXY_FILE` or the default path)
+1. The watcher reads the proxy source file (the `--proxy_file` flag or the default path)
 2. It computes the diff: which proxy addresses are new, which have been removed
 3. **Added proxies** — new goroutines are launched. They go through the same jittered startup stagger as initial proxies to avoid thundering-herd on the platform
 4. **Removed proxies** — their context is cancelled, connections drain and close cleanly
@@ -124,4 +124,4 @@ Proxies are identified by address (`host:port`) and credentials. A proxy that ap
 
 | Variable | Purpose |
 |---|---|
-| `URNETWORK_PROXY_FILE` | Path to the proxy list file (default: `~/.urnetwork/proxy.txt`) |
+| `--proxy_file` (flag) | Path to the proxy list file (default: `~/.urnetwork/proxy.txt`). This is a CLI flag, not an environment variable. |

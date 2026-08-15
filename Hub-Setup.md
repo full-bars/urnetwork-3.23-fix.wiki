@@ -272,6 +272,10 @@ docker run -d \
   -v hubdata:/data \
   -e URNETWORK_HUB_TOKEN=YOUR_SHARED_SECRET \
   -e URNETWORK_HUB_TLS_ADDR=:8443 \
+  -e URNETWORK_HUB_TLS_NAMES=hub.example.com,myhub.internal \
+  -e URNETWORK_HUB_RETAIN_HOURLY_DAYS=90 \
+  -e URNETWORK_HUB_RETAIN_DAILY_MONTHS=13 \
+
   urnetwork-hub
 ```
 
@@ -325,6 +329,10 @@ curl -fsSk "https://HUB_IP:8443/api/ca-cert?token=YOUR_TOKEN" \
 
 URNETWORK_REPORT_URL=https://HUB_IP:8443 ./ur-provider
 ```
+
+`URNETWORK_HUB_TLS_NAMES` adds comma-separated extra SANs to the hub leaf certificate, beyond the hostname, localhost, loopback, and interface IPs. Set it when the hub is reached through a CNAME or a public name, so the certificate validates for that URL.
+
+`URNETWORK_HUB_RETAIN_HOURLY_DAYS` (default 90) and `URNETWORK_HUB_RETAIN_DAILY_MONTHS` (default 13) control how long the hub keeps hourly and daily history in its SQLite store. Lower them to shrink the database on small disks.
 
 The provider reads the CA cert from the fixed path `~/.urnetwork/hub_ca.pem` — no env var to point it elsewhere. If the file isn't there, it falls back to the legacy `~/.urnetwork/hub.pin` fingerprint (if present) and otherwise fails closed rather than connecting unverified.
 
