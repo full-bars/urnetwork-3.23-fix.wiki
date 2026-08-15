@@ -15,6 +15,42 @@ The legacy `urnet-tools` resolved its target from a hardcoded path (`$HOME/.loca
 
 Both are cross-compiled from one Go source — the shell↔PowerShell drift is gone.
 
+## Command reference
+
+| Command | What it does |
+|---|---|
+| `providers` | List all providers on the box (all users, JWT identity). |
+| `status [target]` | Detailed status of one provider. |
+| `update [target]` | Update provider(s) to the latest release. Interactive; `--tag` pins a specific version. |
+| `self-update` | Update the tool binary itself. Touches no providers. |
+| `summary [target]` | Fleet-style summary for one provider (up / dead / degraded / connecting counts by source). |
+| `report <url> [target]` | Set the hub report URL at runtime, without a restart. `report off` disables reporting. |
+| `hot-restart [target]` | Restart one provider's systemd unit. |
+| `logs [target] [N]` | Show recent provider logs (N lines, default 250). |
+| `version` | Print the tool version. |
+
+### Proxy subcommands
+
+| Command | What it does |
+|---|---|
+| `proxy add <file>` | Add proxies from a proxy file (`host:port[:user:pass]`). |
+| `proxy clear` | Remove all proxies. |
+| `proxy remove` | Remove proxies (`--all`, or target-specific). |
+| `proxy refresh` | Re-read the proxy source. `--force` bypasses the warmup gate. |
+| `proxy add-source <url>` | Add a URL proxy source (fetched + cached immediately). |
+| `proxy remove-source <url>` | Remove a URL proxy source. |
+| `proxy health` | Proxy health from state files (single target). |
+| `proxy traffic` | Proxy traffic from state files (single target). |
+| `proxy remove-dead` | Remove dead or degraded proxies (single target). |
+
+The provider binary also exposes these directly (run them inside the container or as the provider user):
+
+| Command | What it does |
+|---|---|
+| `provider proxy activity` | Interactive live proxy activity monitor (raw terminal, `q` to quit). |
+| `provider proxy summary` | Up / dead / degraded / connecting breakdown by source (url / file / internal). |
+| `provider print-network-id <file>` | Dump the network id. |
+
 ## Provider discovery — not path guessing
 
 `urnet-tools providers` inventories every provider on the box:
