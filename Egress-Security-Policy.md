@@ -10,7 +10,20 @@ A packet gets one of three verdicts (`ip_security.go`):
 
 ## The egress layers
 
-Egress packets are checked in order. The first layer that makes a decision wins.
+Egress packets are checked in order. The first layer that makes a decision wins. The SMTP policy layer runs ahead of the general CFAA policy on all egress paths and at the provider ingress.
+
+### 0. SMTP policy (ahead of CFAA)
+
+The provider enforces an SMTP policy layer before the general policy runs (`ip_smtp_policy.go`). Plaintext SMTP and SMTP relay through the tunnel are blocked.
+
+- Port 25 routes locally before CFAA. It can never reach a provider.
+- Port 465 must begin with a TLS ClientHello. Plaintext is reset and dropped.
+- Port 587 permits only a bounded EHLO/HELO/QUIT/STARTTLS negotiation. Transaction and authentication commands are rejected until STARTTLS, which must be followed by a ClientHello.
+- The provider ingress applies the same rules, namespaced by the authenticated source.
+
+Per-flow state is bounded at 1024 flows. Retransmissions are validated. Gaps and stream splices fail closed. Each rejection emits a TCP reset and a block counter entry.
+
+Two fork divergences from upstream are documented in the code. The secure-phase sequence offset uses unsigned arithmetic, so TLS flows survive past 2 GiB. Flow-table eviction spares established secure flows, so a provider at the 1024-flow cap does not reset valid sessions.
 
 ### 1. CFAA endpoint reputation
 
