@@ -289,6 +289,7 @@ Click any node row to expand its full proxy list:
 
 - **ID** — proxy identifier and address
 - **Address** — IP:port
+- **Grade** — color-coded A-F badge from the provider's stage-1 table probe (A >= 0.9, B >= 0.8, C >= 0.7, D >= 0.6, F < 0.6). Distinct from the legacy traffic-composite Score column — never compare them directly. Ungraded proxies (older providers, or grading disabled) show no badge.
 - **Status** — up / connecting / degraded
 - **Earning** — `Yes`/`No` badge; `Yes` when this proxy's billable bytes grew since the previous report **and** it currently has active clients (mirrors the provider's `[traffic]`/`[profit]` earning signal)
 - **Clients** — active sessions on this proxy

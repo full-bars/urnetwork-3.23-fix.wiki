@@ -58,6 +58,41 @@ Rules:
 - **`--help` never executes**; dry-run (`-n`) prints the plan and does nothing, including for `start`/`stop`.
 - Temp JWT scratch files are always removed.
 
+## `report` and `hot-restart` (v3.23.0-fix.29.0+)
+
+Two commands are NOT delegations to the provider binary — they are implemented
+in the Go tool itself (the provider has no `report`/`hot-restart` subcommands):
+
+- **`urnet-tools report <url> [target]`** writes `~/.urnetwork/report_url` in
+  the provider's state dir. The provider's bandwidth reporter re-reads that
+  file every tick, so the change takes effect without a restart. `report off`
+  disables reporting. The file is written 0644 so a provider running as a
+  different user than the tool (e.g. root tool + `urnetwork-beta` service)
+  can read it.
+- **`urnet-tools hot-restart [target]`** restarts the provider's systemd unit
+  behind the same typed-`yes` confirmation gate as `proxy remove`/`clear`.
+  `-f`/`--force` skips the prompt; `-n`/`--dry-run` prints the plan.
+
+## Proxy URL sources (v3.23.0-fix.29.0+)
+
+`proxy add-source <url>` and `proxy remove-source <url>` manage URL proxy
+sources (single target required — a source is per-provider). `add-source`
+fetches + probes the list immediately; `remove-source` drops the source and
+notes that previously-fetched proxies keep running until pruned by
+`remove-dead`.
+
+## `proxy refresh --force` (v3.23.0-fix.29.0+)
+
+`refresh --force` now actually forwards `--force` to the provider, bypassing
+the warmup gate (a provider needs 8-12h uptime before a plain refresh; the
+gate refused even with `--force` in earlier builds).
+
+## Version (v3.23.0-fix.29.0+)
+
+`urnet-tools version` / `--version` / `-v` print the stamped tool version
+(from the release build). Useful for confirming which release asset a box
+is running.
+
 ## Migrating scripts
 
 - All 25 legacy subcommands dispatch identically. Single-provider boxes: nothing changes.

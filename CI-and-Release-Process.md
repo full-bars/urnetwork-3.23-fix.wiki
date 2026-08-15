@@ -9,6 +9,8 @@
 | **Build & Test** | `build.yml` | Push to `main` / `fix/v3.23-custom`, any PR, manual |
 | **Dash/POSIX Compatibility** | `dash-compat.yml` | Push to `main` / `fix/v3.23-custom`, PR, manual |
 | **Release Binaries** | `release.yml` | Push a `v*` tag, manual |
+| **Pre-Release Shakedown** | `shakedown.yml` | Push a `v3.23.0-fix.*` tag, manual |
+| **Shakedown Droplet Sweeper** | `shakedown-sweeper.yml` | Every 15 minutes (schedule), manual |
 | **Hub Image** | `hub-build.yml` | Push touching `hub/**`, `hub-docker-v*` tags, PR |
 | **CodeQL Security Scan** | `codeql.yml` | Sunday 22:00 UTC weekly, manual |
 | **Upstream Monitor** | `upstream_monitor.yml` | Midnight + noon UTC daily, manual |
@@ -74,8 +76,15 @@ pushed, or on PRs touching `hub/**`.
 
 1. **Write release notes** (optional but recommended):
    ```bash
-   # Create releases/v3.23.0-fix.26.6.md with your notes
+   # Create releases/v3.23.0-fix.29.0.md with your notes
    ```
+   Keep `FORK_CHANGES.md` and `CHANGELOG.md` current in the same PR that
+   lands the code (see the repo's docs workflow).
+   **House style (since 2026-08-14): write release notes and PR bodies in
+   STE100 (Simplified Technical English)** — short sentences (~8-14 words),
+   active voice, one meaning per word, `NOTE:`/`must` markers, no em dashes
+   or metaphor. Always keep the machine-generated `What's Changed` section
+   with full PR links. Long narrative prose is rejected.
 
 2. **Commit everything** to `main` and push:
    ```bash
@@ -84,8 +93,8 @@ pushed, or on PRs touching `hub/**`.
 
 3. **Tag and push**:
    ```bash
-   git tag v3.23.0-fix.26.6
-   git push origin v3.23.0-fix.26.6
+   git tag v3.23.0-fix.28.1
+   git push origin v3.23.0-fix.28.1
    ```
 
 4. GitHub Actions triggers `release.yml` and `build.yml` automatically. The Docker image will be tagged with both `latest` and the version tag. The binary tarball will appear on the Releases page.
