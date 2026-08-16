@@ -15,6 +15,13 @@ curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/s
 | `providers` (`list`, `ps`) | List all provider containers, identified by the in-container JWT. |
 | `status [target]` | Detailed status of one container. |
 | `exec [target flags] [--] <cmd...>` | Run a command inside the container. Target flags must come before the command. Use `--` to forward inner flags verbatim. Example: `urnet-docker exec --unit <name> -- urnet-tools proxy add --proxy_file=/tmp/p.txt`. |
+| `proxy add <file>` | Add proxies from a host proxy file. Copies the file into the container, then adds via the in-container tool. Example: `urnet-docker proxy add ~/proxies.txt`. |
+| `proxy clear` | Remove all proxies for the targeted container. |
+| `proxy remove [--all]` | Remove specific proxies (or all with `--all`). |
+| `proxy add-source <url>` | Add a URL proxy source. |
+| `proxy remove-source <url>` | Remove a URL proxy source. |
+| `proxy refresh` | Re-read the proxy source. |
+| `proxy remove-dead` | Remove dead or degraded proxies. |
 | `restart [target]` | Restart the container. |
 | `update` (`self-update`) | Update the tool binary itself. Containers update by image pull, not by this command. Host-side only; never run inside a container. |
 | `logs [target] [N]` | Follow the container logs (last N lines, default 250). RAMLOGS-aware: streams `/dev/shm` when RAM logs are enabled, else `docker logs`. Uses an interactive picker when multiple providers exist. |
@@ -44,5 +51,6 @@ The same targeting concepts and safety model apply to both. See [urnet-tools (Go
 ## Safety
 
 - `exec` refuses to run inside a container. It always operates from the host.
+- `proxy` subcommands use the same targeting as `exec`: one container = automatic; multiple containers = interactive picker (requires a TTY) or explicit target flags (`--unit`, `--network`, etc.). Without a TTY and with multiple containers, the command refuses rather than guessing.
 - Targeting is explicit. A multi-container host with no target is refused.
 - `update` is host-side only. It never touches containers.
