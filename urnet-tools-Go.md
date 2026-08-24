@@ -1,7 +1,7 @@
 # urnet-tools (Go) — Provider-Aware Fleet Ops
 
 > [!NOTE]
-> This tool applies to v3.23.0-fix.27.0 and later (updated through v3.23.0-fix.30.4). The legacy shell tool is replaced by a single provider-aware Go binary. The legacy tool was a POSIX script in `Provider_Install_Linux.sh` plus a Windows `urnet-tools.ps1`. Subcommand names are preserved and expanded. What changed is how the tool decides which provider it operates on.
+> This tool applies to v3.23.0-fix.27.0 and later (reviewed through v3.23.0-fix.30.7). The legacy shell tool is replaced by a single provider-aware Go binary. The legacy tool was a POSIX script in `Provider_Install_Linux.sh` plus a Windows `urnet-tools.ps1`. Subcommand names are preserved and expanded. What changed is how the tool decides which provider it operates on.
 
 ## Why this exists
 
