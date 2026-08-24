@@ -1,151 +1,237 @@
 # urnet-tools (Go) — Provider-Aware Fleet Ops
 
 > [!NOTE]
-> This tool applies to v3.23.0-fix.27.0 and later. The legacy shell tool is replaced by a single provider-aware Go binary. The legacy tool was a POSIX script in `Provider_Install_Linux.sh` plus a Windows `urnet-tools.ps1`. Subcommand names are unchanged. What changed is how the tool decides which provider it operates on.
+> This tool applies to v3.23.0-fix.27.0 and later (updated through v3.23.0-fix.30.4). The legacy shell tool is replaced by a single provider-aware Go binary. The legacy tool was a POSIX script in `Provider_Install_Linux.sh` plus a Windows `urnet-tools.ps1`. Subcommand names are preserved and expanded. What changed is how the tool decides which provider it operates on.
 
 ## Why this exists
 
-The legacy `urnet-tools` resolved its target from a hardcoded path. That path was `$HOME/.local/share/urnetwork-provider`. The tool had zero awareness that other providers exist on the box. On a multi-provider machine, it could act on the wrong provider entirely.
+The legacy `urnet-tools` resolved its target from a hardcoded path (`$HOME/.local/share/urnetwork-provider`). The tool had zero awareness that other providers exist on the box. On a multi-provider machine, it could act on the wrong provider entirely.
 
-The Go rewrite makes the tool's most important guarantee structural. It never guesses which provider you mean.
+The Go rewrite makes the tool's most important guarantee structural: **it never guesses which provider you mean.**
 
 ## The two binaries
 
 | Binary | What it manages |
 |---|---|
-| `urnet-tools` | Process and systemd providers. |
+| `urnet-tools` | Process and systemd providers (`--proxy_file`, internal config, systemd units). |
 | `urnet-docker` | Docker-deployed providers. It discovers containers and delegates via `docker exec`. |
 
 Both are cross-compiled from one Go source. The shell-to-PowerShell drift is gone.
 
-## Command reference
+---
+
+## 📋 Complete Command Reference
+
+### Core & Lifecycle Commands
 
 | Command | What it does |
 |---|---|
-| `providers` | List all providers on the box. Uses JWT identity, all users. |
-| `status [target]` | Show detailed status of one provider. |
-| `update [target]` | Update providers to the latest release. Interactive. `--tag` pins a version. |
-| `self-update` | Update the tool binary itself. It touches no providers. |
-| `summary [target]` | Fleet-style summary for one provider. Shows up, dead, degraded, and connecting counts by source. |
-| `report <url> [target]` | Set the hub report URL at runtime. No restart needed. `report off` disables reporting. |
-| `hot-restart [target]` | Restart one provider's systemd unit. |
-| `logs [target] [N]` | Show recent provider logs. N lines, default 250. |
-| `version` | Print the tool version. |
+| `providers` (`list`, `ps`) | List all providers on the box with JWT identities, systemd units, and state directories. |
+| `status [target]` | Show detailed status. On Linux, displays live `systemctl status` view; on Windows/macOS, renders styled panel. |
+| `start [target]` | Start provider service/process. |
+| `stop [target]` | Stop provider service/process. |
+| `restart [target]` | Restart provider service/process. |
+| `hot-restart [target]` | Restart provider unit behind confirm gate (`-f` skips prompt). |
+| `reinstall [target]` | Cleanly reinstall provider binary (delegates to latest updater). |
+| `uninstall [target]` | Uninstall provider, unit files, and optional state. Confirm-gated. |
+| `update [target]` | Update provider to the latest release (or `--tag <version>`). Digest-verified. |
+| `self-update` (`selfupdate`) | Update the tool binary itself without touching running providers. |
+| `logs [target] [N]` | Stream provider logs (N lines, default 250). RAMLOGS-aware. |
+| `version` (`--version`, `-v`) | Print stamped binary version and build metadata. |
 
-### Proxy subcommands
+### Restored Provider & Session Commands (v3.23.0-fix.30.4+)
 
 | Command | What it does |
 |---|---|
-| `proxy add <file>` | Add proxies from a file. Format: `host:port[:user:pass]`. |
-| `proxy clear` | Remove all proxies. |
-| `proxy remove` | Remove proxies. Use `--all` or a target. |
-| `proxy refresh` | Re-read the proxy source. `--force` bypasses the warmup gate. |
-| `proxy add-source <url>` | Add a URL proxy source. It is fetched and cached immediately. |
-| `proxy remove-source <url>` | Remove a URL proxy source. |
-| `proxy health` | Show proxy health from state files. Single target. |
-| `proxy traffic` | Show proxy traffic from state files. Single target. |
-| `proxy remove-dead` | Remove dead or degraded proxies. Single target. |
+| `auth <code> [target] [-f]` | Authenticate provider with an auth code. `-f` forces overwrite of existing JWT. Drops privileges to run as target user when called by root. |
+| `choose-network <api> <connect> [target]` | Point provider to custom API and WebSocket signaling endpoints. Use `--reset` to restore default bringyour endpoints. |
+| `fast-auth [on\|off\|status] [target]` | Toggle or check `~/.urnetwork/fast_auth` marker to bypass auth rate limiter. Confirm-gated. |
+| `set [help \| <key> <val> \| <key> off \| <key>] [target]` | Get, set, or clear runtime provider state overrides (`node-name`, `report-interval`, `proxy-url-max`, `proxy-url-refresh`, `cleanup-scope`, `cleanup-interval`, `fast-auth`). Confirm-gated. |
+| `session save <file> [target]` | Export encrypted AES-256-CBC bundle of provider JWT identity and state. Prompts for passphrase. |
+| `session load <file> [target] [--allow-different-account]` | Decrypt and load identity bundle into provider. Automatically backs up current state first. Verifies account identity unless bypassed. |
+| `self-heal [on\|off\|status] [target]` | Toggle or query resource-pressure self-healing monitor (`~/.urnetwork/proxy_self_heal`). |
+| `default [set <target> \| show \| clear]` | Persist, inspect, or clear default provider target for current user in `os.UserConfigDir()/urnet-tools/default`. |
 
-### Provider-binary commands
+### Proxy Management Commands
 
-The provider binary also exposes these directly. Run them inside the container or as the provider user.
+| Command | What it does |
+|---|---|
+| `proxy add <file> [target]` | Merge proxies from text file (`host:port[:user:pass]`). |
+| `proxy clear [target]` | Remove all proxies and URL sources. Confirm-gated (`-f` bypasses prompt). |
+| `proxy remove [addresses...] [target]` | Remove specific proxies or patterns. Use `--match=<pattern>` for host substring matches, or `--all` for complete wipe. |
+| `proxy trim <N> [target] [--preview]` | **(New in 30.4)** Set persistent hard cap of `<N>` running proxies. Sheds worst A-F reachability graded proxies first. `proxy trim off` clears the cap. |
+| `proxy refresh [target] [--force]` | Reload proxy list into running provider without restarting. `--force` bypasses warmup lockout. |
+| `proxy add-source <url> [target]` | Add live URL proxy source. Fetched and probed immediately. |
+| `proxy remove-source <url> [target]` | Remove URL proxy source. |
+| `proxy exclude [pattern] [--remove] [target]` | Manage persistent proxy exclusion list. |
+| `proxy health [target]` | Display live health state (Up, Down, Dead, Degraded). |
+| `proxy traffic [target]` | Display bandwidth, billable traffic, and active NAT sessions per proxy. |
+| `proxy remove-dead [target]` | Interactively prune dead and degraded proxies. Honors `--dry-run`. |
+| `proxy summary [target]` | Fleet-style summary of proxy counts by source (url, file, internal). |
+
+### Hub Command Family (v3.23.0-fix.30.4+)
+
+| Command | What it does |
+|---|---|
+| `hub init` | Initialize and configure the bandwidth hub service on this machine. Prompts for password (min 8 chars) or reads from stdin. |
+| `hub link <url>` | Pair provider with a remote bandwidth hub. Verifies TLS CA or SHA-256 certificate fingerprint (TOFU security). Confirm-gated on identity change. |
+| `hub unlink` | Unlink provider from bandwidth hub. |
+| `hub test` | Test reachability and TLS certificate chain validation to the configured hub. |
+| `hub onboard-cmd` | Generate one-line onboarding command with URL-escaped tokens for remote providers. |
+| `hub show-password` | Display current hub admin access password. |
+| `hub open-port` | Configure firewall rules (ufw/iptables/firewalld) to open hub listener port. Confirm-gated. |
+| `hub update` | Update bandwidth hub binary to latest release. |
+| `hub set <url>` | Set raw reporting endpoint URL in `~/.urnetwork/report_url`. |
+| `hub off` | Disable hub reporting by clearing `report_url`. |
+| `hub install` | Install bandwidth hub binary and systemd service. |
+
+### System & Performance Tuning
+
+| Command | What it does |
+|---|---|
+| `auto [on\|off]` | Enable or disable Smart Auto hardware profile. |
+| `optimize [-f]` | Tune kernel parameters (conntrack, socket buffers, port ranges, BBR). Platform-aware. |
+| `eco [on\|off]` | Enable or disable Eco profile (RAM-constrained hosts). |
+| `turbo [v4\|v8\|off]` | Enable Turbo V4 or Turbo V8 high-throughput modes. |
+| `ramlogs [on\|off]` | Enable or disable RAM-disk logging (`/dev/shm`). |
+| `report <url>` | Set live bandwidth hub reporting URL (`report off` disables). |
+
+### Provider-Binary Commands
+
+The provider binary also exposes these directly:
 
 | Command | What it does |
 |---|---|
 | `provider proxy activity` | Interactive live proxy activity monitor. Raw terminal, `q` to quit. |
-| `provider proxy summary` | Up, dead, degraded, and connecting counts by source. Sources are url, file, and internal. |
-| `provider print-network-id <file>` | Dump the network id. |
+| `provider proxy summary` | Up, dead, degraded, and connecting counts by source (url, file, internal). |
+| `provider print-network-id <file>` | Dump the decoded network ID from a state file. |
 
-## Provider discovery — not path guessing
+---
 
-`urnet-tools providers` inventories every provider on the box:
+## 🎯 Targeting & Selectors
 
+The tool accepts selectors in both space-separated and equals-separated format (`--flag value` or `--flag=value`):
+
+| Flag | Selects by | Example |
+|---|---|---|
+| `--unit <name>` or `--unit=<name>` | systemd unit name (system or user) | `--unit=urnetwork-native.service` |
+| `--user <user>` or `--user=<user>` | OS user running the provider | `--user=urnet` |
+| `--network <name>` or `--network=<name>` | JWT network name (account) | `--network=alpha-fleet` |
+| `--network-id <id>` or `--network-id=<id>` | JWT network ID (for identical network names) | `--network-id=net_94f8a...` |
+| `--state-dir <path>` or `--state-dir=<path>` | Explicit state directory | `--state-dir=/home/urnet/.urnetwork` |
+
+### Targeting Rules
+1. **Multi-provider box + no target = REFUSAL.** The tool errors and displays an inventory table of available providers. It never guesses.
+2. **Single provider + no target = AUTO-SELECT.** Proceeds after echoing the selected target.
+3. **Persisted Default Provider:** If configured via `urnet-tools default set <target>`, the tool uses this target when no flag is passed, printing a visible notice to stderr.
+4. **Explicit flags and `--all` override default:** `--unit`, `--user`, `--network`, etc., take precedence over persisted defaults.
+5. **Conflicting selectors** (e.g. `--unit foo --network bar` pointing to different instances) = ERROR.
+6. **`-f` / `--force` only skips confirmation prompts:** It **never** selects a provider. To target all providers with force, use `-f --all`.
+7. **`--help` always prints help** and never executes actions.
+
+---
+
+## 🔧 Deep-Dive: Key Restored & New Features
+
+### 1. Persistent Proxy Trim (`proxy trim <N>`)
+
+`urnet-tools proxy trim <count>` sets a persistent hard cap on the number of running proxies:
+
+```bash
+# Preview what proxies would be shed without making changes
+urnet-tools proxy trim 500 --preview
+
+# Set running proxy cap to 500
+urnet-tools proxy trim 500
+
+# Remove the cap
+urnet-tools proxy trim off
 ```
-UNIT                       USER   NETWORK           STATE-DIR
-urnetwork-native.service   urnet  tacogonzalez3000  /home/urnet/.urnetwork
-urnetwork-beta.service     urnetwork-beta beta-test /home/urnetwork-beta/.urnetwork
+
+- **A-F Grade Ranking:** Sheds worst-graded proxies first using the provider's website-reachability probe scores (`dead` → `never-graded` → `F` → `D` → `C` → `B` → `A`).
+- **Traffic Tiebreaker:** Proxies with active billable bandwidth are shed last within their grade tier, preserving active earning connections.
+- **Persistence:** Stored at `~/.urnetwork/proxy_trim`, surviving provider restarts and reloads.
+- **AIMD Integration:** Clamps the AIMD pool controller `TargetPoolSize` so automated pressure management works within the hard cap.
+
+### 2. Session Save and Load
+
+Securely backup, migrate, or clone provider identities:
+
+```bash
+# Save encrypted identity bundle (AES-256-CBC, prompts for password)
+urnet-tools session save /path/to/backup.urnsession
+
+# Load identity bundle (automatically backs up existing state directory first)
+urnet-tools session load /path/to/backup.urnsession
+
+# Load onto a host with a different account identifier
+urnet-tools session load /path/to/backup.urnsession --allow-different-account
 ```
 
-- Discovery is a process scan of `/proc` plus systemd unit enumeration. No hardcoded paths.
-- Identity is JWT-derived. `network_name` and `network_id` come from decoding each provider's JWT. Paths only locate state. They never decide which provider.
+- **Pre-Load Safety Backup:** Automatically creates a timestamped copy of `~/.urnetwork/` (e.g. `~/.urnetwork.bak.1724288000`) before modifying live files.
+- **Permission Hardening:** Unpacks files with `0700` directory permissions and `0600` file permissions, automatically chowning them to the unit owner when run with elevated privileges.
 
-## Targeting
+### 3. Hub Setup and Verification
 
-| Flag | Selects by |
-|---|---|
-| `--unit <name>` | systemd unit name (system or user). |
-| `--user <user>` | the OS user running the provider. |
-| `--network <name>` | JWT network name, the account. |
-| `--network-id <id>` | JWT network ID. Use for duplicate network names. |
-| `--state-dir <path>` | explicit state directory. |
+Full lifecycle management for centralized bandwidth reporting:
 
-Rules:
+```bash
+# Initialize hub service on the server
+urnet-tools hub init
 
-- Multi-provider box with no target is a refusal. The command errors and prints the inventory. It never picks for you.
-- Single provider with no target proceeds. It echoes the target first.
-- Conflicting selectors are an error. Example: `--unit x --network y`.
-- `-f` and `--force` only skip the confirm prompt. They never pick a provider. `-f` alone on a multi-provider box is still refused. `-f --all` or `-f --include a,b` is the explicit bypass.
-- `--help` always prints help. It never executes anything.
+# Link a provider to the hub with TOFU TLS verification
+urnet-tools hub link https://hub.example.com:8080
 
-## Destructive ops
+# Verify certificate chain and reachability
+urnet-tools hub test
 
-`proxy clear`, `proxy remove --all`, and `uninstall` print the target and effect. Then they require a typed `yes` confirmation. `-f` and `--yes` bypass the prompt for scripts. The audit trail is always printed to stderr, even under `-f`.
+# Open firewall ports for hub traffic
+urnet-tools hub open-port
+```
 
-## Safety properties
+- **TLS Pinning:** Verifies TLS against `hub_ca.pem` or pinned SHA-256 public key fingerprints.
+- **Identity Safety:** Prompts with typed confirmation if linking would overwrite existing provider hub registration.
 
-- `update` requires digest verification. The release tarball is SHA-256 verified against the release API digest. A missing digest refuses the update. `--tag` resolves the digest automatically.
-- Staging is private. Each update uses a 0700 temporary directory. A local user cannot pre-create the stage path and swap the tarball between verify and extract.
-- The binary swap is atomic. `dst.new` plus rename. Never O_TRUNC on a running executable.
-- The hub install check reads ELF magic bytes. It never executes the freshly downloaded binary.
-- `--help` never executes. `-n` and `--dry-run` print the plan and do nothing.
-- Temp JWT scratch files are always removed.
+### 4. Persisted Default Provider
 
-## report and hot-restart
+Avoid passing `--unit` or `--network` on every invocation:
 
-These two commands are NOT delegations to the provider binary. They are implemented in the Go tool itself. The provider has no `report` or `hot-restart` subcommands.
+```bash
+# Set default provider by unit name
+urnet-tools default set --unit urnetwork.service
 
-- `urnet-tools report <url> [target]` writes `~/.urnetwork/report_url` in the provider state dir. The provider's bandwidth reporter re-reads that file every tick. The change takes effect without a restart. `report off` disables reporting. The file is written 0644. A provider running as a different user than the tool can read it.
-- `urnet-tools hot-restart [target]` restarts the provider's systemd unit. It uses the same typed-`yes` confirmation gate as `proxy remove` and `clear`. `-f` skips the prompt. `-n` prints the plan.
+# View current default
+urnet-tools default show
 
-## Proxy URL sources
+# Clear default
+urnet-tools default clear
+```
 
-`proxy add-source <url>` and `proxy remove-source <url>` manage URL proxy sources. A single target is required. A source is per-provider. `add-source` fetches and probes the list immediately. `remove-source` drops the source. Previously fetched proxies keep running until `remove-dead` prunes them.
+---
 
-## proxy refresh --force
+## 🔒 Safety & Security Guarantees
 
-`refresh --force` forwards `--force` to the provider. It bypasses the warmup gate. A provider needs 8 to 12 hours of uptime before a plain refresh. In earlier builds, the gate refused even with `--force`.
+- **Mandatory Digest Verification:** `update` verifies downloads against release API SHA-256 checksums.
+- **Isolated Staging:** Temporary files created in private `0700` directories.
+- **Atomic Binary Replacement:** New executables staged as temporary files and renamed into place, preventing truncation of running binaries.
+- **Privilege Separation:** Delegated commands automatically drop root privileges to the provider's UID/GID.
 
-## Version
+---
 
-`urnet-tools version`, `--version`, and `-v` print the stamped tool version. This comes from the release build. It is useful for confirming which release asset a box is running.
+## 📦 Getting the Tool
 
-## Tool distribution and self-update
+Install via the download domain:
 
-The Go tools are release assets. They ship as `urnet-tools-<os>-<arch>` and `urnet-docker-<os>-<arch>` on every release. The Linux and macOS installers fetch the Go binary and verify the SHA-256 digest. Docker users run `install-urnet-docker.sh`.
+```bash
+# Docker host tool (urnet-docker)
+curl -fSsL https://dl.fullbars.xyz/urnet-docker.sh | sh
 
-The tool updates itself. `urnet-tools update` refreshes the provider and the tool. `self-update` refreshes only the tool.
+# Process/systemd tool (urnet-tools)
+curl -fSsL https://dl.fullbars.xyz/urnet-docker.sh | sh -s -- urnet-tools
+```
 
-## Migrating scripts
+Fallback to GitHub raw sources if the download domain is unavailable:
 
-- All 25 legacy subcommands dispatch identically. On single-provider boxes, nothing changes.
-- On multi-provider boxes, scripts that relied on silent targeting must now pass a target. The tool refuses and prints the inventory if they do not.
-
-## optimize is platform-aware
-
-- Linux: socket buffers, FD limit, ephemeral-port pool, and TIME_WAIT recycling.
-- Windows: `netsh` dynamic port pool and the TCP timed-wait delay registry equivalent.
-
-## Getting the tool
-
-| Deployment | How the tool is installed |
-|---|---|
-| systemd or native provider | `Provider_Install_Linux.sh` installs the Go `urnet-tools` binary. It is SHA-256 verified against the release API. |
-| docker-only providers | Run `install-urnet-docker.sh`. It installs `urnet-docker` to `/usr/local/bin`, or `~/.local/bin` when not root. The same script installs `urnet-tools` with `sh -s -- urnet-tools`. |
-| macOS | `Provider_Install_Mac.sh` installs the Go binary. It is SHA-256 verified with `shasum`. |
-
-## Migration status
-
-- Phase 1 complete: tool subcommands in Go. The installer stays shell.
-- Phase 2 complete: tool distribution as Go release assets. Installers fetch them digest-verified.
-- In progress: retire `urnet-tools.ps1` and the docker shell variant.
-- Planned: installer logic in Go.
+```bash
+curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/refs/heads/main/scripts/install-urnet-docker.sh | sh
+```

@@ -268,6 +268,19 @@ The provider logs a periodic A-F grade snapshot of the running proxy set (defaul
 - `scores:` — median/p95/min of graded proxies, plus a stale ratio (graded proxies whose last probe is older than the stale threshold / total graded).
 - `next fetch probe` / `next grade refresh` — countdown to the next URL fetch and grade refresh passes.
 
+### Paid and file proxy grade sweep
+
+Each 5-minute paid/file grading sweep logs a per-proxy result followed by a summary:
+
+```
+[proxy][grade] paid 127.0.0.1:1081 graded A (score 1.00, 4/4)
+[proxy][grade] graded 1 paid/file proxies (0 pending, 1 tier changes)
+```
+
+- The per-proxy line reports the tier, score, and the fine dial count for that proxy.
+- `pending` is the count of proxies the sweep reached but could not decide (too few sampled hosts resolved from the box). A pending proxy is not graded.
+- This is separate from the periodic grade snapshot above. The sweep assigns and updates working grades; the snapshot summarizes the whole set.
+
 Per-proxy tier changes also emit a delta line into the important buffer and the grades.log history:
 
 ```

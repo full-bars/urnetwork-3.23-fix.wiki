@@ -5,7 +5,8 @@
 Install with the one-line installer:
 
 ```bash
-curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/scripts/install-urnet-docker.sh | sh
+curl -fSsL https://dl.fullbars.xyz/urnet-docker.sh | sh
+# GitHub fallback: curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/scripts/install-urnet-docker.sh | sh
 ```
 
 ## Commands
@@ -16,11 +17,12 @@ curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/s
 | `status [target]` | Detailed status of one container. |
 | `exec [target flags] [--] <cmd...>` | Run a command inside the container. Target flags must come before the command. Use `--` to forward inner flags verbatim. Example: `urnet-docker exec --unit <name> -- urnet-tools proxy add --proxy_file=/tmp/p.txt`. |
 | `proxy add <file>` | Add proxies from a host proxy file. Copies the file into the container, then adds via the in-container tool. Example: `urnet-docker proxy add ~/proxies.txt`. |
+| `proxy trim <N> [--preview]` | **(New in 30.4)** Set persistent hard cap of `<N>` running proxies in the targeted container. Sheds worst A-F reachability graded proxies first. `proxy trim off` clears the cap. |
 | `proxy clear` | Remove all proxies for the targeted container. |
-| `proxy remove [--all]` | Remove specific proxies (or all with `--all`). |
+| `proxy remove [addresses...] [--match=pattern] [--all]` | Remove specific proxies, pattern matches, or all with `--all`. |
 | `proxy add-source <url>` | Add a URL proxy source. |
 | `proxy remove-source <url>` | Remove a URL proxy source. |
-| `proxy refresh` | Re-read the proxy source. |
+| `proxy refresh [--force]` | Re-read the proxy source without restarting. `--force` bypasses warmup lockout. |
 | `proxy remove-dead` | Remove dead or degraded proxies. |
 | `restart [target]` | Restart the container. |
 | `update` (`self-update`) | Update the tool binary itself. Containers update by image pull, not by this command. Host-side only; never run inside a container. |
@@ -29,7 +31,7 @@ curl -fSsL https://raw.githubusercontent.com/full-bars/urnetwork-3.23-fix/main/s
 
 ## Targeting
 
-Targeting flags are required when more than one provider container exists:
+Targeting flags are required when more than one provider container exists (both `--flag value` and `--flag=value` formats supported):
 
 - `--unit <name>` — container name (mapped to the unit).
 - `--user <user>` — container identity (docker discovery sets this to `docker:<containerName>`).
