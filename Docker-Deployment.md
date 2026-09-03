@@ -2,11 +2,14 @@
 
 This page keeps the copy-paste Docker examples from the README in one place. Use either `docker run` or Docker Compose, depending on how you prefer to manage containers.
 
-## 🛠️ Managing containers with urnet-docker
+## 🛠️ Managing Containers with `urnet-docker`
 
-`urnet-docker` is the host-side CLI for docker-deployed providers (v3.23.0-fix.28+). It runs **on the docker host, outside the containers** — it discovers provider containers, identifies each by its in-container JWT, and delegates commands into them via `docker exec`. It is not baked into the image.
+> [!IMPORTANT]
+> **Host-Side vs. In-Container Tooling:**
+> - **`urnet-docker`** runs **on the Docker host** (outside the containers). It discovers provider containers, reads their in-container JWTs, and dispatches management tasks directly.
+> - **`urnet-tools`** runs **inside the container** (accessible via `docker exec -it <container> urnet-tools <command>`).
 
-Install it once on the host (sha256-verified against the release API):
+Install `urnet-docker` once on the host (SHA-256 verified against the release API):
 
 ```sh
 curl -fSsL https://dl.fullbars.xyz/urnet-docker.sh | sh
@@ -17,23 +20,30 @@ curl -fSsL https://dl.fullbars.xyz/urnet-docker.sh | sh
 The tool is self-updating afterwards:
 
 ```sh
-urnet-docker update          # update the tool binary itself (containers update by image pull)
-urnet-tools self-update      # same, for the process/systemd tool
+urnet-docker update                  # update the tool binary itself
+urnet-docker update --unit urfix     # update a provider container in place (no recreate)
+urnet-tools self-update              # same, for the process/systemd tool
 ```
 
-Usage:
+Common host-side commands:
 
 ```sh
 urnet-docker providers                          # list provider containers
 urnet-docker status --unit urfix                # status of one container
-urnet-docker proxy add --unit urfix ~/p.txt     # add proxies from host
+urnet-docker direct status --unit urfix         # show direct IP providing state
+urnet-docker direct off --unit urfix            # toggle direct IP (proxies only)
+urnet-docker usage --unit urfix                 # show aggregate billable vs control traffic
+urnet-docker usage graphs --unit urfix          # time-series usage graphs (day/hour/month)
+urnet-docker proxy add --unit urfix ~/p.txt     # add proxies from host (or URL)
+urnet-docker proxy paste --unit urfix < p.txt   # stream raw proxies from stdin
 urnet-docker proxy trim --unit urfix 500        # hold running proxies at cap (A-F worst first)
 urnet-docker proxy refresh --unit urfix         # reload proxies without restart
 urnet-docker restart --unit urfix               # restart a container
-urnet-docker logs --unit urfix 100              # follow logs (RAMLOGS-aware)
+urnet-docker logs --unit urfix 100              # stream logs (RAMLOGS-aware)
 ```
 
-> Containers themselves update by pulling new images and recreating the container — that is outside this tool's scope.
+> [!NOTE]
+> `urnet-docker update` with a target flag (such as `--unit`) updates a provider container in place. The container ID stays the same. Plain `urnet-docker update` with no target updates only the host tool binary. Containers can also be updated by pulling a new image and recreating the container (e.g. via Docker Compose or Watchtower).
 
 ## 🗄️ Image Registries
 
@@ -295,57 +305,6 @@ volumes:
   urfix_vnstat:
 ```
 
-## 🚨 Outage Alerting
-
-Set `URNETWORK_ALERT_WEBHOOK` to receive a push notification when the provider loses contact with the URnetwork backend and when it recovers. The provider posts a JSON payload:
-
-```json
-{
-  "event": "outage_start",
-  "node": "my-server-name (docker)",
-  "timestamp": "2026-05-27T23:48:34Z",
-  "message": "Backend unreachable - provider holding existing connections but not accepting new ones."
-}
-```
-
-`event` is either `outage_start` or `outage_clear`. The provider logs `[outage]` state transitions to stdout regardless of whether a webhook URL is set.
-
-Examples:
-
-```text
-URNETWORK_ALERT_WEBHOOK=https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN
-URNETWORK_ALERT_WEBHOOK=https://hooks.slack.com/services/T.../B.../...
-URNETWORK_ALERT_WEBHOOK=https://ntfy.sh/your-topic
-```
-
-Example Docker Run:
-
-```bash
-docker run -d \
-  --name=urfix \
-  --pull=always \
-  --restart=unless-stopped \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  --sysctl net.ipv4.ip_forward=1 \
-  --log-driver=json-file \
-  --log-opt max-size=10m \
-  --log-opt max-file=3 \
-  -e URNETWORK_ALERT_WEBHOOK=https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN \
-  -e URNETWORK_NODE_NAME=urfix \
-  -e HOST_HOSTNAME=$(hostname) \
-  -e PROXY_URL='https://example.com/your-proxy-list.txt' \
-  -v urfix_config:/root/.urnetwork \
-  -v /path/to/proxy.txt:/app/proxy.txt \
-  -p 9001:8080 \
-  ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_AUTH_CODE
-```
-
-Startup log:
-
-```text
-[outage] watcher active node=my-server-name (docker) webhook=configured
-```
 
 ## 💾 RAM Logging
 
@@ -415,16 +374,17 @@ docker exec -it <container> sh -c 'cat "$HOME/.urnetwork/report_url" 2>/dev/null
 docker exec -it <container> sh -c 'rm -f "$HOME/.urnetwork/report_url"'
 ```
 
-Or use the `urnet-tools` Go tool, which handles `docker exec` transparently (the legacy `urnet-tools.ps1` wrapper is deprecated):
-```powershell
-urnet-tools report http://HUB_IP:8080
-urnet-tools report
-urnet-tools report off
+Or use the Go `urnet-docker` binary (v3.23.0-fix.27.0+) which handles `docker exec` transparently — it discovers provider containers and delegates commands into them:
+```sh
+urnet-docker report http://HUB_IP:8080
+urnet-docker report
+urnet-docker report off
 ```
+(The legacy PowerShell wrapper `urnet-tools.ps1` is deprecated; the Go binary replaces it on every platform.)
 
-## ♻️ JWT Reuse Across Restarts (`URNETWORK_HOT_RESTART`)
+## ♻️ Hot-Restart
 
-Client JWTs are reused across restarts by default (no env var needed since v3.23.0-fix.26). The write path has been un-gated since v25.15, so JWTs were already being saved on every auth cycle — now the read path follows suit. This is distinct from `urnet-tools hot-restart`, which is a restart action for the provider service.
+Client JWTs are reused across restarts by default (no env var needed since v3.23.0-fix.26). The write path has been un-gated since v25.15, so JWTs were already being saved on every auth cycle — now the read path follows suit.
 
 **Disabling:**
 ```bash
@@ -531,6 +491,9 @@ docker run -d \
 > 
 > **JWT Smart Refresh**: As of `v3.23.0-fix.17`, the container includes "smart refresh" logic. If the JWT stored in your volume expires, the provider will automatically detect this, delete the stale file, and attempt to re-authenticate using the `USER_AUTH` and `PASSWORD` environment variables if provided. This ensures your nodes stay online even if a JWT is revoked or corrupted during an update.
 
+> [!NOTE]
+> **Pelican Panel deployments**: When the image runs under a [Pelican panel](#-pelican-panel) with `PELICAN=yes`, the self-update scripts are disabled. The panel manages updates by re-pulling the published image. Runtime fetches are blocked to prevent silently replacing the audited fork binary mid-flight.
+
 ## ⏳ Idle Update
 
 As of `v3.23.0-fix.26.5`, `urnet-tools idle-update` lets you apply a pending provider update without interrupting active client sessions — it waits for a quiet traffic window before swapping the binary, instead of updating immediately and cutting off whatever's in flight:
@@ -558,3 +521,51 @@ docker exec -it <container> urnet-tools idle-update --window 0
 > If `billable_rate` isn't available yet (provider predates this feature, or hasn't written its first sample), `idle-update` treats the node as **not idle** rather than assuming it's safe to update — it fails closed.
 
 For multiple containers, give each deployment a different container name, config volume, vnStat volume, and host port.
+
+## 🐦 Pelican Panel
+
+As of `v3.23.0-fix.30.8`, the provider image is importable into the [Pelican game-server panel](https://github.com/pelican-dev/panel) as a one-click egg. The egg ships with the audit-preferred defaults pinned — vnStat off, IP checker off, and runtime self-update disabled.
+
+### Importing the egg
+
+1. Download the egg JSON from the repo: `pelican/egg-urnetwork-323fix.json`
+2. In Pelican admin, go to **Nests**, select or create a nest, and use **Import Egg** to upload the JSON.
+3. The egg pulls `ghcr.io/full-bars/urnetwork-3.23-fix:latest` (multi-arch amd64/arm64).
+
+### Configuration variables
+
+| Variable | Editable | Description |
+|---|---|---|
+| `BUILD` | Yes | `stable`, `nightly`, or `jwt` |
+| `USER_AUTH` | Yes | Email/phone for password-based auth. Required for `stable`/`nightly`, ignored for `jwt` |
+| `PASSWORD` | Admin-only | Password for password-based auth. Required for `stable`/`nightly` |
+| `AUTHCODE` | Admin-only | One-time auth code from [ur.io](https://ur.io). Required for `jwt` |
+| `PELICAN` | Hidden | Always `yes` — set by the egg, not editable |
+| `ENABLE_VNSTAT` | Hidden | Always `false` in the egg |
+| `ENABLE_IP_CHECKER` | Hidden | Always `false` in the egg |
+
+### Authentication modes
+
+- **`BUILD=jwt`**: Uses `AUTHCODE` (one-time auth code from [ur.io](https://ur.io)). `pelican_panel.sh` calls `auth-provide "$AUTHCODE" -f` once; it does not retry on failure.
+- **`BUILD=stable`** or **`BUILD=nightly`**: Uses `USER_AUTH` + `PASSWORD` for password-based authentication, with retry-on-failure and automatic JWT re-auth after 3 crashes.
+
+> [!NOTE]
+> Under Pelican, `BUILD=nightly` currently behaves identically to `BUILD=stable`: the panel always routes through `pelican_panel.sh`, which runs the stable provider binary regardless of `BUILD`. The nightly-vs-stable binary split only applies outside Pelican mode. Don't rely on `BUILD=nightly` to get nightly binary behavior when `PELICAN=yes`.
+
+### Resource requirements
+
+The provider needs raw packet access on the node running the egg:
+
+- Container capability `NET_ADMIN` (and typically `NET_RAW`)
+- IP forwarding enabled on the host
+- Outbound UDP allowed, for WebRTC P2P transport
+
+No inbound ports need to be forwarded — the provider dials out.
+
+### Update behavior
+
+Under Pelican (`PELICAN=yes`), the self-update checks in `start_nightly.sh` and `urnet-tools update` are **disabled**. The published image is the single source of truth; to update, re-pull the image via the panel (**Settings → Reinstall**) or `docker pull`.
+
+### Testing
+
+The egg ships with automated CI checks (`docker/scripts/test_pelican_gates.sh` for egg JSON structure, variable contracts, and PELICAN-gate behavior; `docker/scripts/test_pelican_smoke.sh` for a full boot smoke test against a fake provider binary). For a real-panel import walkthrough and log output to expect, see `pelican/README.md`.

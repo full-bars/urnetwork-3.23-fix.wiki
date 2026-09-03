@@ -9,7 +9,7 @@ This guide covers the architectural tuning applied in the `urnetwork-3.23-fix` f
 | Profile | `URNETWORK_PROFILE` | RAM | Throughput | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **Auto** | `auto` | Any | Optimized | **Recommended.** Dynamically selects Tier based on RAM (Low, Balanced, Perf, or Extreme). |
-| **Turbo V8** | `turbo-v8` | 16 GiB+ | Maximum | Dedicated servers, max earnings |
+| **Turbo V8** | `turbo-v8` | 16 GiB+ | Maximum | Dedicated servers, maximum throughput and concurrency |
 | **Turbo V4** | `turbo-v4` | 4–16 GiB | High | Well-provisioned VPS |
 | *(default)* | *(unset)* | 2–4 GiB | Standard | General use |
 | **Eco** | `eco` | 1–2 GiB | Standard | Full throughput, GC-tuned for RAM constraints |
@@ -50,7 +50,7 @@ All values compared across upstream defaults and fork profiles. "Fork default" i
 
 | Parameter | Upstream | Fork default | Lowmem | Eco | Auto Extreme | Turbo V4 | Turbo V8 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `InitialContractTransferByteCount` | 16 KiB | 2 MiB | 256 KiB | 2 MiB | 2 MiB | 2 MiB | 2 MiB |
+| `InitialContractTransferByteCount` | 16 KiB | 2 MiB | 128 KiB | 2 MiB | 2 MiB | 2 MiB | 2 MiB |
 | `ContractTransferByteSeqScale` | 4 | 3 | 4 | 4 | 3 | 2 | 3 |
 | `ContractFillFraction` | 0.8 | dynamic* | 0.7 | 0.7 | dynamic* | dynamic* | dynamic* |
 | `CreateContractTimeout` | 30 s | 60 s | 60 s | 60 s | 60 s | 60 s | 60 s |
@@ -82,7 +82,7 @@ All values compared across upstream defaults and fork profiles. "Fork default" i
 | `InitialMessagePoolByteCount` | 1 MiB | auto (RAM/32) | auto | auto | auto | auto | auto |
 | Message pool floor | — | 8 MiB | 8 MiB | 8 MiB | 8 MiB | 8 MiB | 8 MiB |
 | Message pool cap | — | 256 MiB | 256 MiB | 256 MiB | 256 MiB | 256 MiB | 256 MiB |
-| GOGC | 100 | 100 | 100 | 50 (dynamic) | 200 | 200 | 200 |
+| GOGC | 100 | 100 | 100 | 50 (static baseline) | 200 | 200 | 200 |
 | GOMEMLIMIT | unset | unset | 85% RAM | 75% RAM | unset | 80% RAM | 80% RAM |
 | RAM logging | off | off | on | off | off | off | off |
 
@@ -92,14 +92,14 @@ All values compared across upstream defaults and fork profiles. "Fork default" i
 
 ### 🤖 Auto Profile (`auto`)
 
-The `auto` profile is the recommended setting for most users. It detects available system RAM at startup and selects the best internal balance of contract sizes and buffer depths. For RAM-constrained systems (Low and Balanced tiers), it **automatically enables the dynamic Eco Memory Monitor** to prevent OOMs. On machines with **8 GiB+ RAM**, auto selects the **Extreme** tier, which applies the same turbo-v8 settings (8 MiB windows, 16 MiB queues, seq buf 512, GOGC 200) with a contract ramp scale of 3.
+The `auto` profile is the recommended setting for most users. It detects available system RAM at startup and selects the best internal balance of contract sizes and buffer depths. All tiers are covered by the consolidated adaptive GC governor in the pressure monitor, which tightens GOGC under memory pressure to prevent OOMs. On machines with **8 GiB+ RAM**, auto selects the **Extreme** tier, which applies the same turbo-v8 settings (8 MiB windows, 16 MiB queues, seq buf 512, GOGC 200) with a contract ramp scale of 3.
 
-| Tier | RAM Range | Contract Floor | IP Buffer | TCP Window | WebRTC Recv | Eco Monitor |
+| Tier | RAM Range | Contract Floor | IP Buffer | TCP Window | WebRTC Recv | Adaptive GC |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Low** | < 1.2 GiB | 128 KiB | 32 | 128 KiB | 512 KiB | **Enabled** |
-| **Balanced**| 1.2 - 3 GiB | 256 KiB | 128 | 512 KiB | 1 MiB | **Enabled** |
-| **Perf** | 3 - 8 GiB | 2 MiB | 256 | 4 MiB | 4 MiB | Disabled |
-| **Extreme** | >= 8 GiB | 2 MiB | 512 | 8 MiB | 16 MiB | Disabled |
+| **Low** | < 1.2 GiB | 128 KiB | 32 | 128 KiB | 512 KiB | Enabled |
+| **Balanced**| 1.2 - 3 GiB | 256 KiB | 128 | 512 KiB | 1 MiB | Enabled |
+| **Perf** | 3 - 8 GiB | 2 MiB | 256 | 4 MiB | 4 MiB | Enabled |
+| **Extreme** | >= 8 GiB | 2 MiB | 512 | 8 MiB | 16 MiB | Enabled |
 
 **Enabling:**
 ```bash
@@ -149,12 +149,12 @@ urnet-tools turbo         # show current state
 
 ### 🍃 Eco Mode
 
-Eco mode is for providers on RAM-constrained systems who still want full throughput and earnings. It leaves all buffer and contract sizes untouched and only tunes the GC.
+Eco mode is for providers on RAM-constrained systems who still want full throughput and standard buffer allocations. It leaves all buffer and contract sizes untouched and only tunes the GC.
 
 **What eco changes:**
 - GOGC: 100 → 50 (GC runs twice as often, keeping heap smaller at the cost of slightly more CPU)
 - GOMEMLIMIT: unset → 75% of detected RAM (cgroup-aware; Docker `--memory` containers get the correct ceiling)
-- Dynamic GC pressure monitor: if available memory drops below 300 MiB, GOGC drops to 25; below 150 MiB, drops to 10; recovers with hysteresis when pressure clears
+- Consolidated adaptive GC governor (part of the pressure monitor): on by default for every profile. It tightens GOGC below the eco baseline under memory pressure, to `min(baseline, 50)` at heap >= 0.70, `min(baseline, 25)` at heap >= 0.80 or host RAM <= 300 MiB, and `min(baseline, 10)` plus `FreeOSMemory` at heap >= 0.92 or host RAM <= 150 MiB. The static 50 below is only the startup baseline; the governor only ever tightens further, never raises it. Disable with `URNETWORK_ADAPTIVE_GC=0`.
 - All buffer and contract settings unchanged — throughput is unaffected
 
 **Enabling:**
@@ -249,77 +249,7 @@ No configuration is required — auto-sizing runs on every startup.
 
 ---
 
-## 🚨 Outage Detection and Alerting
 
-The provider monitors backend connectivity in the background and logs state transitions. This runs on every startup regardless of configuration.
-
-**Log output:**
-```
-[outage] watcher active node=my-server (docker) webhook=configured
-[outage] backend degraded
-[outage] backend recovered
-```
-
-**How it works:**
-
-The watcher is built to distinguish a real, sustained outage from the isolated connection timeouts that are normal churn on a busy provider. A single failed connect or a one-off contract signaling timeout must **not** raise an alarm — only the backend being broadly unreachable should.
-
-Two mechanisms work together:
-
-1. **Consecutive-failure counter (the signal).** The provider keeps a process-wide counter of backend failures (transport auth/connect failures and contract OOB errors). *Any* successful connect or OOB result resets it to zero. `IsBackendDegraded()` reports degraded only when the counter has crossed a threshold (currently 3 consecutive failures with no intervening success) **and** the most recent failure was within the last 2 minutes. Because a single success anywhere resets the count, isolated timeouts never accumulate — the counter only climbs when essentially *every* attempt is failing, which is what a genuine platform outage looks like. The 2-minute recency guard ensures a stale count left by an old blip on an idle provider is not mistaken for a live outage.
-
-2. **Start-side debounce (the confirmation).** The watcher polls `IsBackendDegraded()` every 30 seconds and requires **10 consecutive degraded polls — a full 5 minutes of continuous degradation — before firing `outage_start`.** If the backend recovers at any point during that window (any poll reads healthy), the count resets and no alarm is sent. This trades detection latency (up to ~5 minutes) for a near-zero false-alarm rate: for an alert to fire, the backend must fail continuously with zero successful connects or OOB calls for the entire 5-minute window.
-
-- Recovery (`outage_clear`) requires 2 consecutive healthy polls — prevents premature all-clears during brief mid-outage lulls.
-- State transitions are always logged to stdout, whether or not a webhook is configured.
-
-> [!TIP]
-> **Tuning the tradeoff:** the 5-minute confirmation window is deliberately conservative to avoid false positives. Detection of a true outage is therefore not instantaneous — expect the `outage_start` event roughly 5 minutes after connectivity is actually lost. Recovery is reported promptly (within ~1 minute).
-
-**Webhook alerts (optional):**
-
-Set `URNETWORK_ALERT_WEBHOOK` to receive a push notification on each outage event. The provider POSTs JSON:
-
-```json
-{
-  "event": "outage_start",
-  "node": "my-server (docker)",
-  "timestamp": "2026-05-27T23:48:34Z",
-  "message": "Backend unreachable — provider holding existing connections but not accepting new ones."
-}
-```
-
-`event` is `outage_start` or `outage_clear`.
-
-**Per-event cooldown:** webhook calls have a 5-minute per-event cooldown to prevent spam at the recovery boundary (e.g., if the backend briefly flickers back and forth). Webhook delivery is non-blocking — a slow or unreachable endpoint never delays the poll loop.
-
-**Supported services:** any HTTP endpoint accepting POST with a JSON body. Tested with Discord, Slack, PagerDuty, and ntfy.
-
-```bash
-# Examples
-URNETWORK_ALERT_WEBHOOK=https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN
-URNETWORK_ALERT_WEBHOOK=https://hooks.slack.com/services/T.../B.../...
-URNETWORK_ALERT_WEBHOOK=https://ntfy.sh/your-topic
-```
-
-**Node identity:**
-
-`URNETWORK_NODE_NAME` sets the label included in webhook payloads and log lines. If not set, the provider auto-generates a name from `os.Hostname()` suffixed with `(docker)` or `(binary)` depending on whether `/.dockerenv` is present.
-
-```bash
-# Docker
--e URNETWORK_NODE_NAME=atl-provider-1
-
-# Result in payloads
-"node": "atl-provider-1 (docker)"
-```
-
-On bare-metal installs the suffix is `(binary)`, so alerts from containers and binaries on the same host are distinguishable without any configuration.
-
-> [!IMPORTANT]
-> When running multiple containers on one host, set a distinct `URNETWORK_NODE_NAME` per container so webhook alerts identify which one fired.
-
----
 
 ## 💓 Health Heartbeat
 
@@ -351,7 +281,6 @@ During backend outages, certain log lines would historically fire thousands of t
 | `[t]auth error` | 1 per minute rate limit | Suppressed count appended when outage clears |
 | `[contract]oob err` | 1 per minute rate limit | Suppressed count appended when outage clears |
 | `[tune] auto-profile` | Once per process | Was once per proxy on startup; fixed in fix.15 |
-| `[eco] memory pressure/critical/eased` | Once per process monitor | Was one monitor goroutine per proxy; fixed in fix.15 |
 
 **Example (outage rate-limiting):**
 ```
@@ -360,7 +289,7 @@ During backend outages, certain log lines would historically fire thousands of t
 
 The `(N suppressed)` suffix ensures no errors are silently dropped — you see the count even if the individual lines were suppressed.
 
-**Startup spam (large proxy lists):** With `URNETWORK_PROFILE=auto` and a large proxy list (e.g. 3,000 proxies), the `[tune] auto-profile` line and eco memory monitor were previously started once per proxy rather than once per process. Both are now guarded by atomic once-flags so they fire exactly once regardless of proxy count.
+**Startup spam (large proxy lists):** With `URNETWORK_PROFILE=auto` and a large proxy list (e.g. 3,000 proxies), the `[tune] auto-profile` line was previously emitted once per proxy rather than once per process. It is now guarded by an atomic once-flag so it fires exactly once regardless of proxy count. (The older eco memory monitor duplication is moot: that runtime loop has been retired and folded into the unified adaptive GC governor.)
 
 ---
 

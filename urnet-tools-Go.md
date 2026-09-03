@@ -1,22 +1,19 @@
 # urnet-tools (Go) — Provider-Aware Fleet Ops
 
-> [!NOTE]
-> This tool applies to v3.23.0-fix.27.0 and later (reviewed through v3.23.0-fix.30.7). The legacy shell tool is replaced by a single provider-aware Go binary. The legacy tool was a POSIX script in `Provider_Install_Linux.sh` plus a Windows `urnet-tools.ps1`. Subcommand names are preserved and expanded. What changed is how the tool decides which provider it operates on.
+> Applies to v3.23.0-fix.27.0+ (updated through v3.23.0-fix.30.6). The legacy shell tool (POSIX `Provider_Install_Linux.sh` + Windows `urnet-tools.ps1`) is replaced by a single provider-aware Go binary. Subcommand names and usage are preserved and expanded; what changed is **how the tool decides which provider it operates on**.
 
 ## Why this exists
 
-The legacy `urnet-tools` resolved its target from a hardcoded path (`$HOME/.local/share/urnetwork-provider`). The tool had zero awareness that other providers exist on the box. On a multi-provider machine, it could act on the wrong provider entirely.
-
-The Go rewrite makes the tool's most important guarantee structural: **it never guesses which provider you mean.**
+The legacy `urnet-tools` resolved its target from a hardcoded path (`$HOME/.local/share/urnetwork-provider`) with zero awareness that other providers exist on the box. On a multi-provider machine it could act on the **wrong provider entirely** — and did (08-08 pool-wipe, 08-09 half-update). The Go rewrite makes the tool's single most important guarantee structural: **it never guesses which provider you mean.**
 
 ## The two binaries
 
 | Binary | What it manages |
 |---|---|
-| `urnet-tools` | Process and systemd providers (`--proxy_file`, internal config, systemd units). |
-| `urnet-docker` | Docker-deployed providers. It discovers containers and delegates via `docker exec`. |
+| `urnet-tools` | Process/systemd providers (`--proxy_file`, internal config, systemd units) |
+| `urnet-docker` | Docker-deployed providers (discovers containers, delegates via `docker exec`) |
 
-Both are cross-compiled from one Go source. The shell-to-PowerShell drift is gone.
+Both are cross-compiled from one Go source — the shell↔PowerShell drift is gone.
 
 ---
 
@@ -44,6 +41,8 @@ Both are cross-compiled from one Go source. The shell-to-PowerShell drift is gon
 | Command | What it does |
 |---|---|
 | `auth <code> [target] [-f]` | Authenticate provider with an auth code. `-f` forces overwrite of existing JWT. Drops privileges to run as target user when called by root. |
+| `direct [on\|off\|status] [target]` | Toggle or report direct/local IP providing state. Taking effect immediately via reload. Available across `provider`, `urnet-tools`, and `urnet-docker`. |
+| `usage [graphs\|graph <view>] [target]` | Display traffic & billing accounting: billable relay bytes vs control-plane protocol overhead, with rolling time-series summaries. Available across `urnet-tools` and `urnet-docker`. |
 | `choose-network <api> <connect> [target]` | Point provider to custom API and WebSocket signaling endpoints. Use `--reset` to restore default bringyour endpoints. |
 | `fast-auth [on\|off\|status] [target]` | Toggle or check `~/.urnetwork/fast_auth` marker to bypass auth rate limiter. Confirm-gated. |
 | `set [help \| <key> <val> \| <key> off \| <key>] [target]` | Get, set, or clear runtime provider state overrides (`node-name`, `report-interval`, `proxy-url-max`, `proxy-url-refresh`, `cleanup-scope`, `cleanup-interval`, `fast-auth`). Confirm-gated. |
@@ -56,7 +55,8 @@ Both are cross-compiled from one Go source. The shell-to-PowerShell drift is gon
 
 | Command | What it does |
 |---|---|
-| `proxy add <file> [target]` | Merge proxies from text file (`host:port[:user:pass]`). |
+| `proxy add <file\|url> [target]` | Merge proxies from text file (`host:port[:user:pass]`) or live URL. Supports straight paths with `~`, URLs (auto-routed to `add-source`), and flags (`--file=`, `--proxy_file=`, `--url=`). |
+| `proxy paste [target]` | Stream raw proxies from stdin or pipe without creating host files. Auto-detects formats and URLs. |
 | `proxy clear [target]` | Remove all proxies and URL sources. Confirm-gated (`-f` bypasses prompt). |
 | `proxy remove [addresses...] [target]` | Remove specific proxies or patterns. Use `--match=<pattern>` for host substring matches, or `--all` for complete wipe. |
 | `proxy trim <N> [target] [--preview]` | **(New in 30.4)** Set persistent hard cap of `<N>` running proxies. Sheds worst A-F reachability graded proxies first. `proxy trim off` clears the cap. |
@@ -95,16 +95,6 @@ Both are cross-compiled from one Go source. The shell-to-PowerShell drift is gon
 | `turbo [v4\|v8\|off]` | Enable Turbo V4 or Turbo V8 high-throughput modes. |
 | `ramlogs [on\|off]` | Enable or disable RAM-disk logging (`/dev/shm`). |
 | `report <url>` | Set live bandwidth hub reporting URL (`report off` disables). |
-
-### Provider-Binary Commands
-
-The provider binary also exposes these directly:
-
-| Command | What it does |
-|---|---|
-| `provider proxy activity` | Interactive live proxy activity monitor. Raw terminal, `q` to quit. |
-| `provider proxy summary` | Up, dead, degraded, and connecting counts by source (url, file, internal). |
-| `provider print-network-id <file>` | Dump the decoded network ID from a state file. |
 
 ---
 

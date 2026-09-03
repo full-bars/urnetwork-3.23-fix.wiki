@@ -50,7 +50,7 @@ docker exec -it urfix urnet-tools proxy refresh
 **What it does:** The command reads your updated configuration, compares it against the live running state, and displays a diff of what will be added and removed. It will then ask for your confirmation before applying the changes to the live provider.
 
 > [!TIP]
-> Triggering a reload that resolves to an **empty proxy list** is skipped as a safety guard. The provider treats it as an accidental wipe and keeps running with its existing proxies. To stop the provider, use a normal shutdown (`SIGTERM` or `urnet-tools stop`).
+> Triggering a reload that results in an **empty proxy list** will exit the provider cleanly. This can be used as a controlled shutdown mechanism without sending a hard `SIGTERM`.
 
 ---
 
@@ -76,6 +76,9 @@ docker exec -it urfix urnet-tools proxy remove-dead
 > 2. 💤 **Inactive/Degraded Proxies:** Proxies that were previously working but have been offline for an extended period.
 > 
 > The tool will prompt you separately for each category, allowing you to selectively remove dead proxies while keeping inactive ones (in case they are just suffering a temporary network blip), or wipe all failing proxies at once.
+> 
+> [!TIP]
+> **As of v30.8**, proxies that fail continuously are automatically cleaned up. File-sourced proxies that fail for 14 days are dropped from the active pool (persisted across reboots). URL-sourced proxies are cleaned up after 65 minutes of uptime. You no longer need to manually remove long-dead proxies — the provider handles it. Use `proxy remove-dead` for immediate cleanup of known-bad entries.
 
 ---
 
@@ -173,18 +176,18 @@ docker exec -it urfix proxy-health                   # Docker
 ```
 
 > [!TIP]
-> **Understanding "Dead" Proxies in the First Hour**
+> **Understanding "Connecting" and "Dead" Proxies in the First Hour**
 >
-> When you first deploy proxies or add new ones to your list, they appear as `dead` in the health report during an initial startup period. This is **not** a sign they're broken—it's how the system stages massive deployments.
+> When you first deploy proxies or add new ones to your list, they appear as `connecting` in the health report during an initial startup period. This is **not** a sign they're broken—it's how the system stages massive deployments.
 >
-> **Why:** The backend cannot handle thousands of proxies authenticating all at once, so the provider staggers them. File-sourced proxies start 150 ms apart; URL-sourced proxies start 500 ms apart. Each start has up to +1x random jitter. This means:
-> - A 1,000-proxy file deployment takes ~2.5 minutes to fully initialize
-> - A 1,000-proxy URL-sourced deployment takes ~8 minutes
-> - A 5,000-proxy URL-sourced deployment takes ~42 minutes
+> **Why:** The backend cannot handle thousands of proxies authenticating all at once, so the provider staggers them with a 100ms delay between each proxy. This means:
+> - A 1,000-proxy deployment takes ~100 seconds to fully initialize
+> - A 5,000-proxy deployment takes ~8 minutes
+> - A 10,000-proxy deployment takes ~17 minutes
 >
-> During this time, proxies show as `dead` simply because they haven't connected yet—not because they're broken.
+> During this time, proxies show as `connecting` simply because they haven't connected yet—not because they're broken.
 >
-> **When to investigate:** After the initial startup period (~1 hour), the system's hourly retry pulse has fired at least once for all proxies. If a proxy is *still* `dead` after multiple pulse cycles, it's a real problem (bad credentials, unreachable address). But in the first hour, `dead` labels are normal and expected.
+> **When to investigate:** A proxy that has never connected stays `connecting` for one full hourly pulse cycle (~65 minutes); only after that does it fall back to `dead`. If a proxy is *still* `dead` after that window, it's a real problem (bad credentials, unreachable address). But in the first hour, `connecting` labels are normal and expected.
 >
 > **Pro tip:** Once a proxy successfully connects even once, it's permanently marked as "ever connected." If it drops later, it shows as `degraded` (not `dead`), giving you a clear signal about which proxies worked before vs. which never worked at all.
 
@@ -194,3 +197,4 @@ View a sorted report of cumulative bandwidth per proxy, broken down by billable 
 urnet-tools proxy traffic                            # Binary
 docker exec urfix cat /root/.urnetwork/proxy_traffic.state  # Docker
 ```
+

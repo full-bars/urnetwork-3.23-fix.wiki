@@ -87,6 +87,8 @@ hub -hub-join https://HUB_IP:8443 < ~/.local/share/urnetwork-hub/hub.password
 
 The PAKE handshake proves password knowledge to the hub without sending it over the wire. On success, the hub issues a per-node credential stored in `~/.urnetwork/hub.credential`. This credential works as a Bearer token for `/api/report` and `/api/heartbeat` — no `URNETWORK_HUB_TOKEN` env var needed on the provider.
 
+The join client uses a 30-second timeout and is interruptible (Ctrl-C); if the hub is unreachable or blackholed, the command fails cleanly instead of hanging forever.
+
 Re-run `hub -hub-join` to refresh the credential (e.g. if the hub password changed or the credential was revoked).
 
 ### Option C: TLS + shared token (most secure, for production fleets)
@@ -108,7 +110,7 @@ urnet-tools report
 ```
 
 > [!NOTE]
-> Docker deployments use the same commands via `docker exec` under the hood — the `urnet-tools` Go tool and the in-container `urnet-tools.sh` both expose `hub set` / `hub off` / `report`. (The legacy `urnet-tools.ps1` PowerShell wrapper is deprecated.)
+> Docker deployments use the same commands via `docker exec` under the hood — the `urnet-tools.ps1` PowerShell wrapper and the in-container `urnet-tools.sh` both expose `hub set` / `hub off` / `report`.
 
 ## 3. Secure the Connection (Recommended)
 
@@ -272,10 +274,6 @@ docker run -d \
   -v hubdata:/data \
   -e URNETWORK_HUB_TOKEN=YOUR_SHARED_SECRET \
   -e URNETWORK_HUB_TLS_ADDR=:8443 \
-  -e URNETWORK_HUB_TLS_NAMES=hub.example.com,myhub.internal \
-  -e URNETWORK_HUB_RETAIN_HOURLY_DAYS=90 \
-  -e URNETWORK_HUB_RETAIN_DAILY_MONTHS=13 \
-
   urnetwork-hub
 ```
 
@@ -329,10 +327,6 @@ curl -fsSk "https://HUB_IP:8443/api/ca-cert?token=YOUR_TOKEN" \
 
 URNETWORK_REPORT_URL=https://HUB_IP:8443 ./ur-provider
 ```
-
-`URNETWORK_HUB_TLS_NAMES` adds comma-separated extra SANs to the hub leaf certificate, beyond the hostname, localhost, loopback, and interface IPs. Set it when the hub is reached through a CNAME or a public name, so the certificate validates for that URL.
-
-`URNETWORK_HUB_RETAIN_HOURLY_DAYS` (default 90) and `URNETWORK_HUB_RETAIN_DAILY_MONTHS` (default 13) control how long the hub keeps hourly and daily history in its SQLite store. Lower them to shrink the database on small disks.
 
 The provider reads the CA cert from the fixed path `~/.urnetwork/hub_ca.pem` — no env var to point it elsewhere. If the file isn't there, it falls back to the legacy `~/.urnetwork/hub.pin` fingerprint (if present) and otherwise fails closed rather than connecting unverified.
 

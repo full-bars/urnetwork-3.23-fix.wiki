@@ -36,7 +36,7 @@ urnet-tools proxy refresh
 > **Path Formatting**
 > You can use either `~/proxies.txt` or `/home/you/proxies.txt`. Both syntaxes work.
 
-> Full proxy-loading walkthrough (including Windows): [Adding Proxies](Adding-Proxies).
+> Full proxy-loading walkthrough (including Windows): [Adding Proxies](Adding-Proxies.md).
 
 ## 🍎 macOS Installation
 
@@ -78,8 +78,9 @@ urnet-tools stop
 urnet-tools restart
 urnet-tools status
 
-# Hot-restart the provider (restart the service, keeping the client identity)
-urnet-tools hot-restart
+# Hot-restart toggle
+urnet-tools hot-restart on
+urnet-tools hot-restart off
 
 # Session save/load
 urnet-tools session save backup.urnsession
@@ -93,7 +94,7 @@ urnet-tools proxy summary
 ```
 
 > [!NOTE]
-> macOS doesn't support `ecoramlogs` or `optimize` commands (those tune Linux kernel parameters). All other commands work natively.
+> macOS doesn't support `eco`, `ramlogs`, or `optimize` (those tune Linux kernel parameters). `optimize` in particular has no effect on macOS — it runs Linux-specific `sysctl` keys that don't exist there and prints "done" while actually changing nothing. All other commands work natively.
 
 ## 🔐 User-Level Systemd Service
 Unlike traditional services that run as root, this build defaults to a **systemd user unit**.
@@ -105,7 +106,7 @@ Unlike traditional services that run as root, this build defaults to a **systemd
 
 ## 🛠️ Post-Install Commands
 
-The installation includes the `urnet-tools` suite for management. Since v3.23.0-fix.27.0 this is the **provider-aware Go binary** — on multi-provider machines, pass a target (`--unit` / `--user` / `--network` / `--network-id` / `--state-dir`) or the tool refuses. See [urnet-tools (Go)](urnet-tools-Go).
+The installation includes the `urnet-tools` suite for management. Since v3.23.0-fix.27.0 this is the **provider-aware Go binary** — on multi-provider machines, pass a target (`--unit` / `--user` / `--network` / `--network-id` / `--state-dir`) or the tool refuses. See [urnet-tools-go.md](urnet-tools-go.md).
 
 | Command | Description |
 | :--- | :--- |
@@ -176,7 +177,7 @@ urnet-tools session load C:\Users\You\backup.urnsession
 urnet-tools update
 ```
 
-> See [Adding Proxies](Adding-Proxies) for per-OS proxy-loading instructions and the Windows `.txt.txt` extension trap.
+> See [Adding Proxies](Adding-Proxies.md) for per-OS proxy-loading instructions and the Windows `.txt.txt` extension trap.
 
 ## 📊 System Auditor & Host Optimization
 

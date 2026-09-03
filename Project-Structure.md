@@ -3,7 +3,7 @@
 ```
 urnetwork-3.23-fix/
 ├── *.go                          # Core network stack (root package)
-├── go.mod / go.sum               # Module: github.com/urnetwork/connect (Go 1.26)
+├── go.mod / go.sum               # Module: github.com/urnetwork/connect (Go 1.27)
 ├── Dockerfile                    # Alpine multi-arch provider image
 ├── CHANGELOG.md                  # Version history with per-release notes
 ├── FORK_CHANGES.md               # Delta summary vs upstream urnetwork/connect
@@ -12,6 +12,7 @@ urnetwork-3.23-fix/
 ├── provider/                     # Provider CLI binary
 │   ├── main.go                   # Entrypoint: auth / provide / auth-provide commands
 │   ├── proxy_health_log.go       # Per-proxy health state machine and dead-proxy detection
+│   ├── proxy_slow_retry.go       # Slow-retry state: 24h daily gate, 14-day drop ceiling, persistence
 │   ├── proxy_reload.go           # SIGHUP-triggered hot-reload of proxy list
 │   ├── proxy_state.go            # In-memory proxy registry with startup stagger
 │   ├── proxy_benchmark.go        # Optional per-proxy SOCKS5 latency probes
@@ -47,6 +48,10 @@ urnetwork-3.23-fix/
 │   ├── scripts/                  # start_jwt.sh, start_stable.sh, start_nightly.sh, urnet-tools.sh
 │   └── ...                       # Selected by BUILD env var at container start
 │
+├── pelican/                      # Pelican game-server panel egg
+│   ├── egg-urnetwork-323fix.json # PLCN_v3 egg definition (BUILD, USER_AUTH, PASSWORD, AUTHCODE)
+│   └── README.md                 # Panel deployment guide, env vars, PELICAN-gated updates
+│
 ├── workers/                      # Cloudflare Worker sources (dl.fullbars.xyz + friends)
 │   ├── dl/                       # Script proxy + install.fullbars.xyz smart dispatcher/landing page
 │   ├── dl-fullbars/               # latest-version + releases/download GitHub release mirror
@@ -64,7 +69,7 @@ urnetwork-3.23-fix/
 │   ├── discover.go              # Provider discovery (/proc + systemd units)
 │   ├── update.go                # Interactive-first update, digest verify, atomic swap
 │   ├── legacy_cmds.go           # Parity commands (lifecycle, tuning, hub, optimize)
-│   ├── ...                      # + tests (~73)
+│   └── ...                      # + tests (~73)
 │
 ├── scripts/                      # Installer and test scripts (installer stays shell)
 │   ├── Provider_Install_Linux.sh # One-command provider install for Linux (installs the Go urnet-tools)
@@ -87,6 +92,7 @@ urnetwork-3.23-fix/
 │   ├── Proxy-Management.md
 │   ├── Proxy-URL-Sources.md
 │   ├── Traffic-Amplification.md
+│   ├── Adding-Proxies.md
 │   ├── Troubleshooting.md
 │   └── design/                   # Internal design docs (proxy health, hot-reload, bandwidth)
 │
@@ -94,11 +100,11 @@ urnetwork-3.23-fix/
 │
 ├── .github/workflows/
 │   ├── build.yml                 # CI: parallel test-and-lint + build-and-push Docker (multi-arch)
-│   ├── dash-compat.yml           # Guards the Linux installer against bashisms (must run under dash)
-│   ├── release.yml               # Tags a new release and uploads provider binaries
-│   ├── shakedown.yml             # Pre-release droplet test, triggered off release.yml's conclusion
-│   ├── shakedown-sweeper.yml     # Every 15 minutes: cleans up stray shakedown droplets
-│   ├── hub-build.yml             # Builds and pushes the hub Docker image
+│   ├── dash-compat.yml           # Dash/POSIX compatibility check
+│   ├── release.yml               # Tags a new release, scans (VirusTotal + ClamAV), uploads provider binaries
+│   ├── shakedown.yml             # Pre-release shakedown: fresh-droplet install + proxy + URL + docker test on v3.23.0-fix.* tags
+│   ├── shakedown-sweeper.yml     # Every 15 min: destroy orphaned shakedown-ci droplets >3h, reap stale SSH keys
+│   ├── hub-build.yml             # Build + push the hub Docker image
 │   ├── codeql.yml                # Weekly scheduled CodeQL security scan
 │   └── upstream_monitor.yml      # Twice-daily: watch urnetwork/connect PRs and commits, Discord alerts
 │
