@@ -9,6 +9,7 @@
 
 #### ⚙️ Configuration & Ops
 * **[Configuration Reference](Configuration)**
+* **[Bittensor Operations (Subnet 25)](Bittensor-Operations)**
 * **[urnet-tools (Go)](urnet-tools-go)**
 * **[urnet-docker](urnet-docker)**
 * **[Proxy Management](Proxy-Management)**
