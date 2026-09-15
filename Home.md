@@ -34,37 +34,31 @@ Environment variables, runtime flags, and configuration reference for the provid
 ### 10. [Docker Deployment](Docker-Deployment)
 Production Docker deployment guide: images, env vars, idle-update, and upgrade behavior. Docker-only operators manage their containers with the host-side `urnet-docker` tool (`curl -fSsL .../install-urnet-docker.sh | sh`).
 
-### 11. [Hub Setup](Hub-Setup)
-Run your own hub: initialization, linking, trusted-proxy XFF configuration, and dashboard.
-
-### 12. [Hub Dashboard](Hub-Dashboard)
-The hub dashboard UI: summary cards, charts, proxy management, and rate limiting.
-
-### 13. [Proxy Management](Proxy-Management)
+### 11. [Proxy Management](Proxy-Management)
 Managing proxies: file lists, add/remove, hot-reload, health, and traffic views.
 
-### 14. [Proxy URL Sources](Proxy-URL-Sources)
+### 12. [Proxy URL Sources](Proxy-URL-Sources)
 Feed the provider a live proxy-list URL instead of (or alongside) a static file — fetch cadence, cleanup scope, and runtime `proxy add-source`/`remove-source`.
 
-### 15. [Multi-Container Scaling](Multi-Container-Scaling)
+### 13. [Multi-Container Scaling](Multi-Container-Scaling)
 Running multiple provider containers per host and how to scale out.
 
-### 16. [Traffic Amplification](Traffic-Amplification)
+### 14. [Traffic Amplification](Traffic-Amplification)
 How the fork's contract and throughput tuning amplifies billable traffic.
 
-### 17. [Log Message Reference](Log-Message-Reference)
-What provider, hub, and tool log lines mean and how to read them.
+### 15. [Log Message Reference](Log-Message-Reference)
+What provider and tool log lines mean and how to read them.
 
-### 18. [urnet-tools (Go)](urnet-tools-Go)
+### 16. [urnet-tools (Go)](urnet-tools-Go)
 The provider-aware Go rewrite of the fleet ops tool: discovery, targeting, safety model, and the multi-provider migration guide.
 
-### 19. [Proxy Admission Pipeline](Proxy-Admission-Pipeline)
+### 17. [Proxy Admission Pipeline](Proxy-Admission-Pipeline)
 How the provider probes, verifies, and grades proxies before admitting them: the three-stage probe, MITM detection, the 150-endpoint target table, and the auth admission gate.
 
-### 20. [Egress Security Policy (DPI)](Egress-Security-Policy)
+### 18. [Egress Security Policy (DPI)](Egress-Security-Policy)
 The layered packet-inspection policy: CFAA endpoint reputation, DMCA BitTorrent detection, and the web-standard matcher.
 
-### 21. [urnet-docker (Host-Side Tool)](urnet-docker)
+### 19. [urnet-docker (Host-Side Tool)](urnet-docker)
 The host-side CLI for managing provider containers: providers, exec, restart, logs, update.
 
 ---

@@ -22,7 +22,3 @@
 * **[Project Structure](Project-Structure)**
 * **[CI & Release Process](CI-and-Release-Process)**
 * **[Traffic Amplification](Traffic-Amplification)**
-
-#### 📡 Add-ons
-* **[Hub Setup (Legacy)](Hub-Setup)**
-* **[Hub Dashboard (Legacy)](Hub-Dashboard)**

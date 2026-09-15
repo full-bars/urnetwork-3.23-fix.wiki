@@ -11,7 +11,6 @@
 | **Release Binaries** | `release.yml` | Push a `v*` tag, manual |
 | **Pre-Release Shakedown** | `shakedown.yml` | Push a `v3.23.0-fix.*` tag, manual |
 | **Shakedown Droplet Sweeper** | `shakedown-sweeper.yml` | Every 15 minutes (schedule), manual |
-| **Hub Image** | `hub-build.yml` | Push touching `hub/**`, `hub-docker-v*` tags, PR |
 | **CodeQL Security Scan** | `codeql.yml` | Sunday 22:00 UTC weekly, manual |
 | **Upstream Monitor** | `upstream_monitor.yml` | Midnight + noon UTC daily, manual |
 
@@ -26,8 +25,8 @@ Two jobs run **in parallel**:
 2. Sets up Go 1.26 with module cache
 3. Runs shell installer tests (`scripts/test_provider_install.sh`)
 4. Runs shell fallback logic tests (`scripts/test_fallback_logic.sh`)
-5. Runs Go unit tests across the root, `provider/`, and `hub/` packages
-6. Runs `go vet` on root, `provider/`, and `hub/`
+5. Runs Go unit tests across the root and `provider/` packages
+6. Runs `go vet` on root and `provider/`
 7. Runs `govulncheck` (non-blocking — reports CVEs but doesn't fail the build)
 
 ### `build-and-push`
@@ -55,8 +54,8 @@ installer and any published instruction that pipes the installer to bash instead
 Triggered automatically when a `v*` tag is pushed. Also runnable manually from the Actions tab.
 
 What it does:
-1. Builds native `provider` **and `hub`** binaries via a matrix over `goos: [linux, darwin, windows]` × `goarch: [amd64, arm64]`
-2. Assembles binaries into `urnetwork-provider-<version>.tar.gz` (provider) and a hub tarball
+1. Builds native `provider` binaries via a matrix over `goos: [linux, darwin, windows]` × `goarch: [amd64, arm64]`
+2. Assembles binaries into `urnetwork-provider-<version>.tar.gz`
 3. Checks for a matching release notes file at `releases/<version>.md`
    - If found: uses it as the GitHub Release body
    - If not found: auto-generates release notes from git log
@@ -70,13 +69,6 @@ The release publishes right after the builds finish. It does not wait for malwar
 ## Pre-Release Shakedown (`shakedown.yml`)
 
 Runs a live droplet test against the freshly tagged release. It waits for the release workflow's own conclusion instead of running on a fixed timer. This keeps the droplet test aligned with the actual release build. If the release build fails, the shakedown fails fast instead of testing a stale or missing artifact.
-
----
-
-## Hub Image (`hub-build.yml`)
-
-Builds and pushes the hub Docker image when `hub/**` changes, when a `hub-docker-v*` tag is
-pushed, or on PRs touching `hub/**`.
 
 ---
 
