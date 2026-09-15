@@ -80,7 +80,7 @@ docker run -d --name urfix \
   -e PROXY_URL='https://example.com/your-proxy-list.txt' \
   -e URNETWORK_PROXY_BENCHMARK=true \
   -e URNETWORK_PROXY_BENCHMARK_ENDPOINT=connect.bringyour.com:443 \
-  -e URNETWORK_REPORT_URL=http://hub-server:8080 \
+  -e URNETWORK_REPORT_URL=http://report-server:8080 \
   ghcr.io/full-bars/urnetwork-3.23-fix:latest
 ```
 
