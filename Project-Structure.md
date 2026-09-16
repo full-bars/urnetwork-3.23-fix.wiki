@@ -16,7 +16,7 @@ urnetwork-3.23-fix/
 │   ├── proxy_reload.go           # SIGHUP-triggered hot-reload of proxy list
 │   ├── proxy_state.go            # In-memory proxy registry with startup stagger
 │   ├── proxy_benchmark.go        # Optional per-proxy SOCKS5 latency probes
-│   ├── bandwidth_reporter.go     # Posts bandwidth metrics to configured report URL
+│   ├── bandwidth_reporter.go     # Posts bandwidth metrics to configured fleet target
 │   ├── proxy_id.go               # Stable proxy identity across reloads
 │   ├── shmlog_linux.go           # Linux shared-memory log ring buffer
 │   ├── shmlog_fallback.go        # Fallback for non-Linux builds
@@ -40,8 +40,7 @@ urnetwork-3.23-fix/
 │   ├── lifetime_metrics.go       # Provider lifetime Prometheus gauges
 │   └── Makefile                  # Cross-compile targets (amd64, arm64, darwin)
 │
-│   ├── main.go                   # HTTP server: /api/report ingress, dashboard render
-│   ├── main_test.go              # 18 unit tests for rate calculation and state logic
+├── hub/                          # [REMOVED v31.3+] Fleet bandwidth dashboard server (deprecated)
 │
 ├── protocol/                     # Protobuf definitions and generated Go code
 │   ├── *.proto                   # Source definitions (ip, transfer, frame, extender, audit)
@@ -82,7 +81,7 @@ urnetwork-3.23-fix/
 │   ├── target.go                # Targeting (--unit/--user/--network/--network-id/--state-dir)
 │   ├── discover.go              # Provider discovery (/proc + systemd units)
 │   ├── update.go                # Interactive-first update, digest verify, atomic swap
-│   ├── legacy_cmds.go           # Parity commands (lifecycle, tuning, optimize)
+│   ├── legacy_cmds.go           # Reporting config, lifecycle, tuning, and proxy commands
 │   ├── lifecycle_start_windows.go   # Windows provider start (schtasks/detached)
 │   ├── lifecycle_stop_windows.go    # Windows provider stop (socket shutdown + TerminateProcess)
 │   ├── lifecycle_restart_windows.go # Windows provider restart (HotSwap fallback)
@@ -103,8 +102,8 @@ urnetwork-3.23-fix/
 │   ├── Configuration.md
 │   ├── Docker-Deployment.md
 │   ├── Installation.md
-│   ├── Hub-Setup.md
-│   ├── Hub-Dashboard.md
+│   ├── Hub-Setup.md              # [deprecated v31.3+]
+│   ├── Hub-Dashboard.md          # [deprecated v31.3+]
 │   ├── High-Volume-Performance-Tuning.md
 │   ├── Multi-Container-Scaling.md
 │   ├── Proxy-Management.md
