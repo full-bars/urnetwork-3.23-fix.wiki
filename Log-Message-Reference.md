@@ -288,3 +288,18 @@ Per-proxy tier changes also emit a delta line into the important buffer and the 
 ```
 
 The summary is silenced by `proxy_probe.json {"enabled": false}` (the stage-1 kill switch) or `proxy_grades.json {"enabled": false}`. History lives in `~/.urnetwork/grades/YYYY-MM-DD.log` (private 0600/0700, retention per `retention_days`, default 7).
+
+### Direct path grade (v3.23.0-fix.32.10+, #776)
+
+The provider also grades its own direct (local-IP) transport, so an operator can tell a bad proxy from a bad box. The grade is read-only: it is written to `~/.urnetwork/direct_grade.json` and never to `proxy.state`, so trim, audit and admission never see it.
+
+```
+[proxy][grade] direct: A (score 1.00, 12/12, 3m0s ago)
+[proxy][grade] direct: F (score 0.00, 0/12, 12 intercepted, 3m0s ago)
+```
+
+- The line appears in the periodic grade summary, and again as an important-buffer line whenever the tier changes.
+- The pass samples the same destination table as the proxy probe and dials each host from the box's own address. It counts a destination only when a verified TLS handshake completes, so an intercepting middlebox cannot pass itself off as a working route.
+- `N intercepted` counts destinations that connected but failed certificate verification. It is reported on its own and it is not a healthy result.
+- Other states: `direct: off` when the direct transport is disabled in config, `(ungraded)` when no pass has decided yet, and `(stale)` when the last grade is more than three sweep intervals old.
+- It needs the direct transport enabled and the stage-1 probe enabled. Read it as "this box's egress can reach the internet", not "the direct transport is healthy": the transport's own product is inbound reachability of the box address, which no outbound probe can see.
