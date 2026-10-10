@@ -97,11 +97,8 @@ docker run -d \
   --cap-add=NET_RAW \
   --sysctl net.ipv4.ip_forward=1 \
   -e BUILD='jwt' \
-  -e ENABLE_VNSTAT=true \
   -v urnetwork_config:/root/.urnetwork \
-  -v vnstat_data:/var/lib/vnstat \
   -v /path/to/your/proxy.txt:/app/proxy.txt \
-  -p 8080:8080 \
   ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_AUTH_CODE_HERE
 ```
 
@@ -110,7 +107,7 @@ docker run -d \
 *   **CPU Limiting**: On a low-end VPS, `--cpus=1.0` caps the container's CPU usage so the provider can't monopolize the host — useful for keeping *other* services responsive. It does **not** make the provider more stable: if the cap is too tight for your proxy count, it can starve the signaling layer and cause contract timeouts. Only set a cap you've measured the provider staying under.
 
 > [!IMPORTANT]
-> If you are managing **1,000+ proxies**, do **NOT** set a CPU limit. Strict CPU capping at high volume is a primary cause of signaling timeouts and connection drops.
+> If you are managing **bulk proxies (hundreds to thousands)**, do **NOT** set a CPU limit. Strict CPU capping at high volume is a primary cause of signaling timeouts and connection drops.
 
 ## 🛠 Support & Contributions
 If you are seeing signaling timeouts or connection instability even after applying the tuning profiles, please check the [Performance Tuning](High-Volume-Performance-Tuning#3-troubleshooting-signaling-issues) troubleshooting section.
