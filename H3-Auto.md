@@ -63,7 +63,7 @@ A target move logs one line, and only when the ranked set actually changes:
 
 The first number is the previous target, the second the new one. `capacity` is what the effective memory limit allows, from 0 to 64. A pool smaller than the target does not produce a line per step.
 
-The usual H3 signals still apply: the `[health]` fields (`h3_up`, `h3_tx_share`, `h3_drops`, `h3_conn_fail`), the `[proxy][udp]` lines, and the `urnet_h3_*` and `urnet_transport_*` series in `/metrics`. See [Monitoring](Monitoring.md) and the [log reference](Log-Message-Reference#widening-or-narrowing-the-h3-key-relaunches-proxies).
+The usual H3 signals still apply: the `[health]` fields (`h3_up`, `h3_tx_share`, `h3_drops`, `h3_conn_fail`), the `[proxy][udp]` lines, and the `urnet_h3_*` and `urnet_transport_*` series in `/metrics`. See [Monitoring](Monitoring.md) and the [log reference](../LOG_REFERENCE.md#widening-or-narrowing-the-h3-key-relaunches-proxies).
 
 ## Default and compatibility
 
@@ -87,4 +87,4 @@ Known risks:
 
 - [Configuration](Configuration.md#-control-socket--runtime-settings): the `h3` row and the other control keys.
 - [Monitoring](Monitoring.md): the H3 metrics and health fields.
-- [Log reference](Log-Message-Reference#widening-or-narrowing-the-h3-key-relaunches-proxies): the relaunch and auto lines.
+- [Log reference](../LOG_REFERENCE.md#widening-or-narrowing-the-h3-key-relaunches-proxies): the relaunch and auto lines.
