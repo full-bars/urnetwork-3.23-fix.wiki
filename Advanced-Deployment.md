@@ -41,7 +41,7 @@ The `--cpus` flag caps the container's CPU quota so the provider can't monopoliz
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `ENABLE_VNSTAT` | `true` | Enables the web-based traffic monitor on port 8080. |
+| `ENABLE_VNSTAT` | - | Retired. Accepted so old compose files keep working; it starts nothing and logs a warning. Use Prometheus `/metrics` instead (see [Monitoring](Monitoring)). |
 | `ENABLE_IP_CHECKER` | `false` | If `true`, queries and logs your public IP on startup. Useful for debugging NAT issues. |
 | `BUILD` | `stable` | `stable`, `nightly`, or `jwt` — selects the startup script/auth mode. |
 

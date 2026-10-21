@@ -10,14 +10,16 @@ Standard UrNetwork logs are often either too quiet or too "noisy." We have promo
 *   **`[contract]create`**: Logs every time a new contract is requested from the signaling layer.
 *   **`oob err`**: Logs signaling failures. See the [Troubleshooting Guide](Troubleshooting) for details on specific OOB errors.
 
-## 2. Integrated Monitoring Tools
+## 2. Watching Traffic and the Fleet
 
-### vnStat Traffic Monitor
-If `ENABLE_VNSTAT=true` is set (default), you can view real-time and historical traffic statistics via a web interface.
-*   **Access**: `http://<your-ip>:8080` (or whichever port you mapped to 8080).
-*   **Usage**: Useful for identifying traffic spikes or verifying that bandwidth is actually being utilized across your proxy list.
+The old vnStat page, the port 8080 web server and the container stats script have been removed. Nothing listens on a port by default.
 
-### The Stats Script
-The container includes a built-in metric exporter located at `/app/cgi-bin/stats`. 
-*   This provides a raw snapshot of current connection counts and throughput.
-*   It is used internally by the Pelican Panel integration but can be called manually via `docker exec`.
+To watch traffic, connection counts and health, use the Prometheus `/metrics` endpoint:
+
+```bash
+urnet-tools metrics on
+```
+
+Then start the Monitoring bundle (Prometheus plus Grafana) on any machine that can reach your nodes. One Grafana page then shows the whole fleet. The steps are in [Monitoring](Monitoring). In Docker, set `URNETWORK_METRICS` instead; see [Docker Deployment](Docker-Deployment).
+
+`ENABLE_VNSTAT` is still accepted so old compose files do not break. It starts nothing and only logs a warning.

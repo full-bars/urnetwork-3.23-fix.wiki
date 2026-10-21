@@ -1,40 +1,50 @@
-### 📖 Navigation
+### Navigation
 * **[Home](Home)**
 
-#### 🚀 Getting Started
-* **[Installation](Installation)**
-* **[Docker Deployment](Docker-Deployment)**
-* **[Multi-Container Scaling](Multi-Container-Scaling)**
-* **[Adding Proxies](Adding-Proxies)**
-* **[OpenRC (Alpine)](OpenRC)**
-* **[FreeBSD](FreeBSD)**
+#### Get started
+* [Installation](Installation)
+* [Docker Deployment](Docker-Deployment)
+* [Multi-Container Scaling](Multi-Container-Scaling)
+* [Adding Proxies](Adding-Proxies)
+* [OpenRC](OpenRC)
+* [FreeBSD](FreeBSD)
 
-#### ⚙️ Configuration & Ops
-* **[Configuration Reference](Configuration)**
-* **[Node Identity](Node-Identity)**
-* **[HotSwap](HotSwap)**
-* **[urnet-tools (Go)](urnet-tools-go)**
-* **[urnet-docker](urnet-docker)**
-* **[Proxy Management](Proxy-Management)**
-* **[Proxy URL Sources](Proxy-URL-Sources)**
-* **[Proxy Hot Reload](Proxy-Hot-Reload)**
-* **[Proxy Admission Pipeline](Proxy-Admission-Pipeline)**
-* **[High-Volume Tuning](High-Volume-Performance-Tuning)**
-* **[Bittensor Operations (Subnet 25)](Bittensor-Operations)**
+#### Bittensor
+* [Quick Start](Bittensor-Quick-Start)
+* [Head Tier](Bittensor-Head-Tier)
+* [Glossary](Bittensor-Glossary)
+* [Operations (Subnet 25)](Bittensor-Operations)
+* [Hotkey Delegation](Bittensor-Hotkey-Delegation)
+* [Claim Daemons](Bittensor-Claim-Daemons)
+* [Fleet](Bittensor-Fleet)
+* [Multi-Operator](Multi-Operator)
 
-#### 🏗 Deployment & Ops
-* **[Advanced Deployment](Advanced-Deployment)**
-* **[Monitoring](Monitoring)**
-* **[Operational Monitoring](Operational-Monitoring)**
+#### Run and manage
+* [Configuration](Configuration)
+* [urnet-tools (Go)](urnet-tools-go)
+* [urnet-docker](urnet-docker)
+* [Proxy Management](Proxy-Management)
+* [Proxy URL Sources](Proxy-URL-Sources)
+* [Proxy Hot-Reload](Proxy-Hot-Reload)
+* [HotSwap](HotSwap)
+* [Dual-Stack](Dual-Stack)
+* [H3 Auto](H3-Auto)
+* [Node Identity](Node-Identity)
+* [Advanced Deployment](Advanced-Deployment)
 
-#### 🔍 Diagnostics & Reference
-* **[Troubleshooting](Troubleshooting)**
-* **[Log Message Reference](Log-Message-Reference)**
-* **[Project Structure](Project-Structure)**
-* **[CI & Release Process](CI-and-Release-Process)**
-* **[Traffic Amplification](Traffic-Amplification)**
-* **[Egress Security Policy](Egress-Security-Policy)**
+#### Monitoring and tuning
+* [Monitoring](Monitoring)
+* [Operational Monitoring](Operational-Monitoring)
+* [High-Volume Tuning](High-Volume-Performance-Tuning)
+* [Traffic Amplification](Traffic-Amplification)
 
-#### 🛠 Hub
-* **[Hub Dashboard](Hub-Dashboard)**
-* **[Hub Setup](Hub-Setup)
+#### Security
+* [Proxy Admission Pipeline](Proxy-Admission-Pipeline)
+* [Egress Security Policy](Egress-Security-Policy)
+
+#### Reference
+* [Troubleshooting](Troubleshooting)
+* [Log Message Reference](Log-Message-Reference)
+* [Project Structure](Project-Structure)
+* [CI & Release Process](CI-and-Release-Process)
+* [Installer Matrix CI](Installer-Matrix-CI)

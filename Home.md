@@ -1,72 +1,75 @@
 # Welcome to the UrNetwork v3.23 Fix Wiki
 
-This wiki serves as the technical documentation for the **v3.23-fix** fork of the UrNetwork Connect provider. This fork is specifically optimized for professional providers operating in high-volume networking environments.
+This wiki documents the **v3.23-fix** fork of the UrNetwork provider. It is tuned for people who run large proxy lists and many nodes.
 
-## 📖 Documentation Sections
+> [!TIP]
+> **New here? Start here.** Four steps cover most operators.
+>
+> 1. **Install.** Follow [Installation](Installation) for Linux, macOS or Windows. Docker users go to [Docker Deployment](Docker-Deployment).
+> 2. **Add your proxies.** Run `urnet-tools proxy add <file>`. See [Adding Proxies](Adding-Proxies).
+> 3. **Check that it works.** Run `urnet-tools status`, then `urnet-tools logs`. A client ID in the log means you are connected. If not, see [Troubleshooting](Troubleshooting).
+> 4. **Update.** Run `urnet-tools update`. Linux and Windows installs can also update on a timer; see [Installation](Installation).
 
-### 1. [High-Volume Performance Tuning](High-Volume-Performance-Tuning)
-Detailed technical rationale for the experimental tuning profiles, including contract scaling, signaling timeouts, and TCP window management.
+> [!NOTE]
+> **Bittensor: do I need to do anything?** Almost certainly not on your nodes. To be paid on Subnet 25 you sign one message, once, from your own computer. Everything else about Bittensor is optional. Read the short answer in [Bittensor Quick Start](Bittensor-Quick-Start).
 
-### 2. [Operational Monitoring](Operational-Monitoring)
-How to use the built-in monitoring tools (vnStat, stats script) and interpret the high-signal logs.
+The final v33 tag is **v3.23.0-fix.33.0**, the Bittensor Subnet 25 mainnet release.
 
-### 3. [Troubleshooting Guide](Troubleshooting)
-Common error codes and how to resolve them, specifically focusing on signaling timeouts and resource exhaustion.
+## All pages
 
-### 4. [Advanced Deployment](Advanced-Deployment)
-Best practices for Docker security, multi-arch builds, and system-level networking tweaks.
+### Get started
+- [Installation](Installation): Linux, macOS and Windows installers and the `urnet-tools` commands.
+- [Docker Deployment](Docker-Deployment): run one container.
+- [Multi-Container Scaling](Multi-Container-Scaling): several containers on one host.
+- [Adding Proxies](Adding-Proxies): load a proxy list on each OS, including the Windows `.txt.txt` trap.
+- [OpenRC](OpenRC): Alpine and other OpenRC installs.
+- [FreeBSD](FreeBSD): the FreeBSD `rc.d` service.
 
-### 5. [Project Structure](Project-Structure)
-Directory layout and purpose of every package, binary, and workflow file in the repository.
+### Bittensor (Subnet 25)
+- [Bittensor Quick Start](Bittensor-Quick-Start): do I need to do anything? Start here.
+- [Bittensor Head Tier](Bittensor-Head-Tier): the optional higher tier.
+- [Bittensor Glossary](Bittensor-Glossary): plain meanings of the terms.
+- [Bittensor Operations](Bittensor-Operations): running a provider on SN25.
+- [Bittensor Hotkey Delegation](Bittensor-Hotkey-Delegation): sign a consent or delegate to a hotkey.
+- [Bittensor Claim Daemons](Bittensor-Claim-Daemons): claim epochs automatically.
+- [Bittensor Fleet](Bittensor-Fleet): register a head fleet.
+- [Multi-Operator](Multi-Operator): one provider per operator.
 
-### 6. [Proxy Hot-Reload](Proxy-Hot-Reload)
-How to add and remove proxies from a running provider without restarting, and how the trigger-file mechanism works.
+### Run and manage
+- [Configuration](Configuration): every environment variable.
+- [urnet-tools (Go)](urnet-tools-go): manage a node or a fleet from one CLI.
+- [urnet-docker (Host-Side Tool)](urnet-docker): manage provider containers from the Docker host.
+- [Proxy Management](Proxy-Management): file lists, add and remove, health and traffic views.
+- [Proxy URL Sources](Proxy-URL-Sources): live proxy-list URLs and runtime source commands.
+- [Proxy Hot-Reload](Proxy-Hot-Reload): add and remove proxies without a restart.
+- [HotSwap](HotSwap): update the binary with no gap where no provider runs.
+- [Dual-Stack](Dual-Stack): IPv4 and IPv6 together.
+- [H3 Auto](H3-Auto): scale H3 proxies by memory pressure.
+- [Node Identity](Node-Identity): the label your node shows in the Client Manager.
+- [Advanced Deployment](Advanced-Deployment): Docker flags, log limits and host networking.
 
-### 7. [CI and Release Process](CI-and-Release-Process)
-How the GitHub Actions workflows are structured, how to cut a release tag, and what each workflow does.
+### Monitoring and tuning
+- [Monitoring](Monitoring): the Prometheus `/metrics` endpoint and the Grafana bundle. This is the fleet view.
+- [Operational Monitoring](Operational-Monitoring): the key log lines and where traffic stats live.
+- [High-Volume Performance Tuning](High-Volume-Performance-Tuning): profiles, contracts and timeouts.
+- [Traffic Amplification](Traffic-Amplification): how contract tuning raises billable traffic.
 
-### 8. [Installation](Installation)
-Install the provider on Linux, macOS, or Windows (native binary or Docker), including the one-line `install.fullbars.xyz` installer.
+### Security and admission
+- [Proxy Admission Pipeline](Proxy-Admission-Pipeline): stage probes, MITM detection and the auth gate.
+- [Egress Security Policy (DPI)](Egress-Security-Policy): CFAA reputation, DMCA BitTorrent detection and the web-standard matcher.
 
-### 9. [Configuration](Configuration)
-Environment variables, runtime flags, and configuration reference for the provider.
+### Fix problems and look things up
+- [Troubleshooting](Troubleshooting): common errors and fixes.
+- [Log Message Reference](Log-Message-Reference): what each log line means.
 
-### 10. [Docker Deployment](Docker-Deployment)
-Production Docker deployment guide: images, env vars, idle-update, and upgrade behavior. Docker-only operators manage their containers with the host-side `urnet-docker` tool (`curl -fSsL .../install-urnet-docker.sh | sh`).
+### For contributors
+- [Project Structure](Project-Structure): directory layout.
+- [CI and Release Process](CI-and-Release-Process): workflows, the pre-tag check and how a release is cut.
+- [Installer Matrix CI](Installer-Matrix-CI): how the installers are tested.
 
-### 11. [Proxy Management](Proxy-Management)
-Managing proxies: file lists, add/remove, hot-reload, health, and traffic views.
+## 🚀 Docker Quick Start
 
-### 12. [Proxy URL Sources](Proxy-URL-Sources)
-Feed the provider a live proxy-list URL instead of (or alongside) a static file — fetch cadence, cleanup scope, and runtime `proxy add-source`/`remove-source`.
-
-### 13. [Multi-Container Scaling](Multi-Container-Scaling)
-Running multiple provider containers per host and how to scale out.
-
-### 14. [Traffic Amplification](Traffic-Amplification)
-How the fork's contract and throughput tuning amplifies billable traffic.
-
-### 15. [Log Message Reference](Log-Message-Reference)
-What provider and tool log lines mean and how to read them.
-
-### 16. [urnet-tools (Go)](urnet-tools-Go)
-The provider-aware Go rewrite of the fleet ops tool: discovery, targeting, safety model, and the multi-provider migration guide.
-
-### 17. [Proxy Admission Pipeline](Proxy-Admission-Pipeline)
-How the provider probes, verifies, and grades proxies before admitting them: the three-stage probe, MITM detection, the 150-endpoint target table, and the auth admission gate.
-
-### 18. [Egress Security Policy (DPI)](Egress-Security-Policy)
-The layered packet-inspection policy: CFAA endpoint reputation, DMCA BitTorrent detection, and the web-standard matcher.
-
-### 19. [urnet-docker (Host-Side Tool)](urnet-docker)
-The host-side CLI for managing provider containers: providers, exec, restart, logs, update.
-
----
-
-## 🚀 Deployment Instructions
-
-### Option 1: Minimal Quickstart
-*Best for testing or low-volume environments.*
+The v33 entrypoint selects the login with `AUTH`. `AUTH=authcode` uses `AUTHCODE` (also accepted as `URNETWORK_AUTH_CODE`); `AUTH=userpass` uses `USER_AUTH` and `PASSWORD`. The legacy `BUILD=stable|nightly|jwt` selector still works and wins on a conflict.
 
 ```bash
 docker run -d \
@@ -76,38 +79,27 @@ docker run -d \
   --cap-add=NET_ADMIN \
   --cap-add=NET_RAW \
   --sysctl net.ipv4.ip_forward=1 \
-  -e BUILD='jwt' \
-  -v urnetwork_config:/root/.urnetwork \
+  -e AUTH=authcode \
+  -e AUTHCODE='YOUR_AUTH_CODE_HERE' \
+  -v urnetwork_data:/root/.urnetwork \
   -v /path/to/your/proxy.txt:/app/proxy.txt \
-  ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_AUTH_CODE_HERE
+  ghcr.io/full-bars/urnetwork-3.23-fix:latest
 ```
 
-### Option 2: Full High-Volume Configuration
-*Recommended for production providers managing large proxy lists.*
+Mount `/root/.urnetwork` on a persistent volume. Without it, every container restart creates a new provider identity.
 
-```bash
-docker run -d \
-  --name=urnetwork \
-  --pull=always \
-  --restart=unless-stopped \
-  --log-driver=json-file \
-  --log-opt max-size=100m \
-  --log-opt max-file=3 \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  --sysctl net.ipv4.ip_forward=1 \
-  -e BUILD='jwt' \
-  -v urnetwork_config:/root/.urnetwork \
-  -v /path/to/your/proxy.txt:/app/proxy.txt \
-  ghcr.io/full-bars/urnetwork-3.23-fix:latest YOUR_AUTH_CODE_HERE
-```
+vnStat, the CGI stats page and container port 8080 are retired. There is no inbound service port; the Prometheus `/metrics` listener binds `9100` inside the container and is reachable only if you publish it. For a higher-volume container add the log limits from [Docker Deployment](Docker-Deployment).
+
+Multi-operator containers set `ALL_OPERATORS=1` and leave `AUTH` unset; the operator variables are listed in [Configuration](Configuration) and [Multi-Operator](Multi-Operator).
 
 ### 💡 Resource Usage Tips
-*   **Log Management**: The high-volume command includes `max-size=100m` to prevent logs from consuming your entire disk. This is **highly recommended**.
-*   **CPU Limiting**: On a low-end VPS, `--cpus=1.0` caps the container's CPU usage so the provider can't monopolize the host — useful for keeping *other* services responsive. It does **not** make the provider more stable: if the cap is too tight for your proxy count, it can starve the signaling layer and cause contract timeouts. Only set a cap you've measured the provider staying under.
+
+- **Log Management**: set `--log-driver=json-file --log-opt max-size=10m --log-opt max-file=3` to keep logs from consuming the disk. This is strongly recommended.
+- **CPU Limiting**: on a small VPS, `--cpus=1.0` keeps the provider from monopolizing the host, but a cap that is too tight for the proxy count can starve the signaling layer and cause contract timeouts. Only set a cap you have measured the provider staying under.
 
 > [!IMPORTANT]
-> If you are managing **bulk proxies (hundreds to thousands)**, do **NOT** set a CPU limit. Strict CPU capping at high volume is a primary cause of signaling timeouts and connection drops.
+> If you manage **1,000+ proxies**, do **not** set a CPU limit. Strict CPU capping at high volume is a primary cause of signaling timeouts and dropped connections.
 
 ## 🛠 Support & Contributions
-If you are seeing signaling timeouts or connection instability even after applying the tuning profiles, please check the [Performance Tuning](High-Volume-Performance-Tuning#3-troubleshooting-signaling-issues) troubleshooting section.
+
+If signaling timeouts or connection instability persist after applying a tuning profile, start with the [High-Volume Performance Tuning](High-Volume-Performance-Tuning) troubleshooting section, then check [Troubleshooting](Troubleshooting).
