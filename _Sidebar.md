@@ -27,6 +27,7 @@
 * [Proxy URL Sources](Proxy-URL-Sources)
 * [Proxy Hot-Reload](Proxy-Hot-Reload)
 * [HotSwap](HotSwap)
+* [Hot-Restart](Hot-Restart)
 * [Dual-Stack](Dual-Stack)
 * [H3 Auto](H3-Auto)
 * [Node Identity](Node-Identity)
