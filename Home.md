@@ -13,7 +13,7 @@ This wiki documents the **v3.23-fix** fork of the UrNetwork provider. It is tune
 > [!NOTE]
 > **Bittensor: do I need to do anything?** Almost certainly not on your nodes. To be paid on Subnet 25 you sign one message, once, from your own computer. Everything else about Bittensor is optional. Read the short answer in [Bittensor Quick Start](Bittensor-Quick-Start).
 
-The final v33 tag is **v3.23.0-fix.33.0**, the Bittensor Subnet 25 mainnet release.
+The final v34 tag is **v3.23.0-fix.34.3**, the Bittensor Subnet 25 mainnet release.
 
 ## All pages
 
