@@ -1,6 +1,6 @@
 # Welcome to the UrNetwork v3.23 Fix Wiki
 
-This wiki documents the **v3.23-fix** fork of the UrNetwork provider. It is tuned for people who run large proxy lists and many nodes.
+This wiki documents the heavily customized **v3.23-fix** fork of the UrNetwork provider running a modernized hybrid engine based on the stable 3.23 build with all modern features supported. It is tuned for people who run large proxy lists and many nodes.
 
 > [!TIP]
 > **New here? Start here.** Four steps cover most operators.
