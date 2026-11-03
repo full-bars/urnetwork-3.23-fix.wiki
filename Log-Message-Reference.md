@@ -1486,3 +1486,16 @@ These explain a proxy that is not signing in. Per-attempt `[t]auth error` lines 
 | `client_limit_hold.json is not valid JSON, replacing it` | The saved holds were unreadable and are replaced. At worst one more kick per client. |
 
 An older platform never sends the close, so these lines never appear against it. `URNETWORK_PROVIDE_INTENT=0` stops the provider declaring an intent; a kick is still held.
+
+## 🔌 Extender (`[extender]`)
+
+| Line | Meaning |
+|---|---|
+| `[extender] listen tcp 443` | The role bound the one port it requires. The udp lines beside it (`443 (quic)`, `4053 (dns)`) are optional carriers: each one that binds widens how clients reach you, and none of them gates activation. |
+| `[extender] bootstrap applied N of M txt records` | The extender directory was read from dns. The `continent hint` and `country hint` lines beside it name where the network will publish you. |
+| `[extender]provide tcp 443 unavailable, the role is off and binds again every 3m0s = <error>` | The bind failed, so the role is off entirely: no udp carrier, no node, no activation. The usual cause is another process still holding the port after a restart. It retries on its own, seconds apart at first and then every three minutes, and the line is written only when the error changes. |
+| `[extender] activation held: N of 5 posts in the last hour, next in Xm` | The account has spent its activation posts for the hour, so the role waits before it tries. It rechecks every two minutes and starts on its own; no restart is needed, and restarting only spends more posts. |
+| `[extender] the activation budget allows a post now, enabling the extender role` | The hold from the line above has been released. The role is starting. |
+| `[extender]activate v4 refused = <reason>` | The network's probe answered and refused. The reason names the test that failed, usually that tcp 443 could not be reached from outside. |
+| `[extender] activation refused; next attempt in 10m` | The hold that follows a refusal. It doubles on each further refusal, up to one hour. |
+| `[extender]activate v4 err = http request attempts exhausted: <cause>` | The post never got an answer, so nothing was refused and no hold follows. The cause names why each attempt failed. |
