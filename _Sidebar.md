@@ -35,6 +35,9 @@
 
 #### Monitoring and tuning
 * [Monitoring](Monitoring)
+* [Diagnostics](Diagnostics)
+* [Extender](Extender)
+* [urnet-tools Go (alternate page)](urnet-tools-Go)
 * [Operational Monitoring](Operational-Monitoring)
 * [High-Volume Tuning](High-Volume-Performance-Tuning)
 * [Traffic Amplification](Traffic-Amplification)
