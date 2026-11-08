@@ -166,7 +166,7 @@ The former `[eco]` memory monitor lines are retired. Their host available RAM si
 
 ## 🎚️ Capacity Control: Trim, OOM Cap, Memory Headroom
 
-Every line here is mirrored to the important log (`~/.urnetwork/important.log`, on disk, 10 MB plus one rotated `.1`; `urnet-tools logs -i`) and to `~/.urnetwork/events.log` (1 MB, one rotation), so they survive a reboot and a full RAM buffer.
+Every line here is mirrored to the important log (`~/.urnetwork/important.log`, on disk, 10 MB plus one rotated `.1`) and to `~/.urnetwork/events.log` (1 MB, one rotation), so they survive a reboot and a full RAM buffer.
 
 ```text
 [proxy][trim] received: cap=2000 (was none); 4127 running, 4127 desired, applying
@@ -638,7 +638,7 @@ The extender helps people in censored countries reach URnetwork through this hos
 ```
 grep 🌉 /dev/shm/urnetwork.log          # every extender line
 grep '🌉❌' /dev/shm/urnetwork.log      # every failure
-urnet-tools logs --important             # the outcome lines and the health line
+urnet-tools logs                         # recent provider logs, then follow
 ```
 
 Lines tagged `[extender]` are mirrored into the important buffer. Outcomes (started, stopped, failed, refused, activated) are also written to the disk events log, so they survive a reboot; the five-minute reminder below is written to the ordinary log only, so it reaches the RAM log and the important log (which is bounded and rotated) but not the events log, and a long failure cannot fill it.
@@ -660,6 +660,12 @@ Lines tagged `[extender]` are mirrored into the important buffer. Outcomes (star
 - `off: ...` says why the role is not running and how to change that. It is logged once at start, and again only if the reason changes; the 15 second check does not repeat it.
 - `FAILED to start` is logged once per distinct error, however long it keeps failing (a corrupt identity file, say). The provider keeps working, and the start is retried every 15 seconds, so fixing the cause brings the extender up by itself.
 - `⚙️ [control] set extender=...` is the usual control-socket confirmation. `urnet-tools extender disable` sends `off` and `enable` sends `on`, and the change applies at once with no restart.
+
+### Extender setup
+
+`urnet-tools extender setup` is new in this release. It inspects TCP 443 occupancy, the provider binary's bind capability and the host firewall. It prints exact commands and asks before applying them. Only explicit `--yes` (`-y`) or `--force` approval allows non-interactive changes. UDP 53 is optional and user-managed; setup does not open it. On firewalld, setup plans runtime and permanent rules separately and does not reload the service. When setup adds `cap_net_bind_service`, it preserves the binary's existing file capabilities.
+
+FreeBSD extender setup is untested this release and print-only. It prints the `sysctl` commands and their undo, and makes no changes. Regular providing on FreeBSD is unaffected. The Docker RAM log follower may replay retained lines after a trim. The hot-swap candidate bind race is not fixed in this release.
 
 ### Ports
 
@@ -707,7 +713,7 @@ The platform lists an extender only after it proves it from the outside: it dial
 - `activation started` is logged when the direct slot has signed in and the activation attaches. Until then the status reads "waiting for the direct slot to sign in". It stops with the direct slot (`provider direct off`) and starts again with `provider direct on`.
 - `activation try N worked` / `is now activated` / `failed` are the outcome lines. `⛔` means the platform answered and said no (its reason is quoted); `❌` is any other failure (the request failed, no public address on that family, tcp 443 not answering). The first failure of a family adds the hint to check inbound TCP 443 and that the host has a public address of that family.
 - The `IPv4 ⛔  IPv4 not activated: ...` line is the reminder, at most every five minutes while a family is not activated. It names the tries so far, the reason, and when the next try is. It reaches the RAM log and the important log, but not the events log. A family with no per-family api host is shown as `IPv0` (one shared post covers both). The marks after the bridge are `✅` activated, `⛔` the platform said no, `❌` the last try failed, `⏳` nothing tried yet.
-- The platform limits how often it will probe a host. A refusal can carry a wait (`retry_after`); the activation honours it and backs off, doubling up to six hours. A host that keeps failing posts about three times per family in its first hour, so do not restart the provider hoping to speed it up.
+- The platform limits how often it will probe a host. A refusal can carry a wait (`retry_after`); the activation honours it and backs off, doubling up to six hours (or waits 12 hours when an unactivated family's TCP 443 is unreachable). A host that keeps failing posts about three times per family in its first hour, so do not restart the provider hoping to speed it up.
 - A family that never passes is normal for a host with no public address of that family (IPv6 on a box with only IPv4), or behind NAT without a port forward. That is the platform's answer, not a bug.
 - `key belongs to ANOTHER network` means the identity file was copied. Delete `~/.urnetwork/.provider.extender.key` (with the provider stopped) and start again.
 - The activation keeps its schedule in `~/.urnetwork/extender_pacing.json`, so a restart or reboot resumes the cadence instead of asking both families at once. If it cannot be read or written, these lines appear:
