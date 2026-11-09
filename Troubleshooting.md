@@ -20,6 +20,7 @@
 | `[proxy][resources] low memory headroom`, or kernel OOM kills | The box is short of memory. Connected clients drive memory, so this can happen with no change in the proxy count | Read the decisions with `urnet-tools autopilot log`. Lower the pool with `urnet-tools proxy trim <N>`, or let the provider cap itself after a kill with `urnet-tools set oom-cap on` (default is `shadow`: it logs only). |
 | `last restart: unclean` after a plain restart | Expected in 32.8: a plain `systemctl restart` reads `unclean`, the same as a crash | An in-place `urnet-tools update` reads `update`. A real crash also reads `unclean`. Telling a plain restart from a crash is tracked in [#707](https://github.com/full-bars/urnetwork-3.23-fix/issues/707). |
 | `last restart: unclean` after an update on a build older than 32.8 | Old builds read a version change as a crash | Fixed in 32.8: an upgrade reads `update`. |
+| Older update reports `read /proc/<pid>/exe: permission denied` | The provider's port-443 file capability can make its running image unreadable | On 35.5, run `urnet-tools self-update` before the provider update. Newer tools can verify via the control socket. See [Updater image verification and process dumpability](#8-updater-image-verification-and-process-dumpability). |
 | Update restarts instead of hotswapping, `low_memory` outcome | The box cannot hold two providers at once | Expected on a small box. See [HotSwap](/full-bars/urnetwork-3.23-fix/wiki/HotSwap). |
 
 > [!NOTE]
@@ -250,3 +251,26 @@ These come from the hotkey delegation, the claim daemons and the fleet group. Th
 | `fleet status does not match the canonical manifest` | The chain differs from the manifest (a missing publish or binding, or a newer generation). Re-run the write, then status again. |
 | `N of M authenticated operators do not adopt the head yet; ...` | The hotkey submission failed at the operator it resolved. Set the same message and signature again to retry. |
 | `private seed file custody is unsupported on this platform` | Seed-bearing commands (`wallet hotkey`, the `fleet` writes) run on Linux or macOS only. |
+
+---
+
+## 8. Updater Image Verification and Process Dumpability
+
+**Symptom**: An older `urnet-tools update` reports `read /proc/<pid>/exe: permission denied` or an unconfirmed update.
+
+**Cause**: A provider started with the extender's Linux file capability may have an unreadable running image. From 35.6, the updater can ask the provider for its version over the control socket, checking the peer on Linux. From 35.7, it prints a plain explanation instead of the raw read error. An unverified socket reply still needs investigation; the notice alone does not mean the update failed.
+
+**Fix**: Use the sysctl route instead of the file capability route.
+1. Run `urnet-tools extender setup --route=sysctl` on an interactive terminal. Setup prints recovery before changing anything. If `/etc/sysctl.d/99-urnetwork-extender.conf` existed, setup keeps its prior contents and mode at `/etc/sysctl.d/99-urnetwork-extender.conf.pre-urnetwork` (not read by sysctl.d), and recovery restores it with `sudo mv /etc/sysctl.d/99-urnetwork-extender.conf.pre-urnetwork /etc/sysctl.d/99-urnetwork-extender.conf`. If setup created the drop-in, recovery removes it instead. When the prior live value is known, recovery also runs `sudo sysctl -w net.ipv4.ip_unprivileged_port_start=<prior value>`. If unknown, it prints `sysctl net.ipv4.ip_unprivileged_port_start` and asks you to set your distribution's value (usually 1024), without guessing. Setup only considers the route configured when the live value is at most 443 and a configuration file persists it. For manual setup, record the live value first and, if the drop-in exists, preserve it with `sudo cp -p /etc/sysctl.d/99-urnetwork-extender.conf /etc/sysctl.d/99-urnetwork-extender.conf.pre-urnetwork` before this command (do not overwrite a pre-existing backup):
+   ```sh
+   cat /proc/sys/net/ipv4/ip_unprivileged_port_start
+   echo 'net.ipv4.ip_unprivileged_port_start=443' | sudo tee /etc/sysctl.d/99-urnetwork-extender.conf
+   sudo sysctl --system
+   ```
+   To undo a manual change, restore the saved drop-in with `sudo mv /etc/sysctl.d/99-urnetwork-extender.conf.pre-urnetwork /etc/sysctl.d/99-urnetwork-extender.conf` if one existed; otherwise remove the new drop-in. Restore the live value you recorded with `sudo sysctl -w net.ipv4.ip_unprivileged_port_start=<recorded value>`. If you did not record it, check `sysctl net.ipv4.ip_unprivileged_port_start` and set your distribution's value; do not assume 1024. `sysctl --system` alone does not restore the old live value after removing the file.
+2. Check `getcap -n <path-to-provider-binary>` first. If the bind capability is its only file capability, remove it with `sudo setcap -r <path-to-provider-binary>`. That command removes *all* file capabilities; if others are present, preserve them and remove the bind capability manually rather than running `-r`.
+3. Restart or hand off the provider. Removing a file capability does not change an already-running process.
+
+**Updating from 35.5**: Run `urnet-tools self-update` before `urnet-tools update` to avoid the old tool's possible false failure. The update from 35.6 to 35.7 uses the old order, but 35.6 already has the socket check.
+
+The sysctl route changes a system-wide setting: it allows any local user to bind ports 443 and above. Other process restrictions can still make an image unreadable.
