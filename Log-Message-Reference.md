@@ -17,6 +17,20 @@ handshake_classes(timeout=%d tls=%d proxy_connect=%d auth=%d upgrade_rejected=%d
 
 The JWT lines distinguish completed writes from unchanged content. The H1+ classes explain failures in the ten-minute summary. The egress warning means the existing H3 socket could not be pinned; the connection is still attempted. The first proxy-health line below is also a format string.
 
+## RAM log reopen
+
+```
+[ramlogs] log file at <path> was replaced or removed; reopened
+```
+
+The provider resumed writing to the named file after it was replaced or removed, including during a HotSwap. Notices are limited to one per path every five minutes.
+
+### Other append logs
+
+The retention writer for `proxy_health.log` compares its open file with the path before each batch and reopens after a replacement. Its other writer opens and closes the file per batch. `events.log` and fatal log records open and close per call. Enforcement, usage history, action ledger, baseline and grade logs likewise open and close for each append. These short-lived descriptors can still race with a concurrent rotation for an individual record, but do not remain orphaned across subsequent appends.
+
+The important log's RAM fallback is excluded from periodic reopen checks. It is trimmed in place, but removal or replacement by another process can still orphan its descriptor.
+
 ## 📊 System Auditor & Smart Auto
 
 ```

@@ -48,7 +48,7 @@ urnet-tools update --tag v3.23.0-fix.31.2   # a specific release (a downgrade wo
 
 ### Which update hotswaps
 
-A node qualifies when the running provider and the new binary are both **v3.23.0-fix.31.0 or newer** and the provider was started by a systemd unit that is `Type=notify`. The installer writes a unit with no `Type=` line (systemd's default, `simple`), so a fresh or older node is not eligible yet. `urnet-tools update` fixes that for you:
+A node qualifies when the running provider and the new binary are both **v3.23.0-fix.31.0 or newer** and the provider was started by a systemd unit that is `Type=notify`. From v3.23.0-fix.35.6 the installer writes `Type=notify` and `NotifyAccess=all`. A node installed before that release can still have a `Type=simple` unit and is not eligible yet. `urnet-tools update` fixes that for you:
 
 | Update | What `urnet-tools update` does | Downtime |
 |---|---|---|
@@ -82,6 +82,8 @@ triggered zero-downtime HotSwap handoff (SIGUSR2 sent to PID <old>)
 provider urnetwork.service handed off (pid <old> -> <new>), waiting for version <tag>...
 verified urnetwork.service running <tag> (pid <new>; running image ... matches)
 ```
+
+If the running image cannot be read, the updater can instead check the version reported by the control socket. On Linux, it accepts that reply only when the listener's kernel credentials match the discovered new process. If verification cannot confirm the handoff, the message reports the last observation; it does not by itself prove takeover failed. If unit reconciliation fails after the binary swap, the updater stops before restarting and prints repair instructions.
 
 If the unit is not eligible you get `hotswap trigger unavailable (...); falling back to service restart` and a normal restart instead. The provider log shows the handoff:
 
