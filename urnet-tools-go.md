@@ -199,6 +199,10 @@ More columns than readings is the common case at the slower refresh speeds and t
 
 The Remote chart and the direction pages use the same scale. They read the one-second history, which holds about ten minutes, so the 15 minute scale is drawn there as the ten minutes the history carries.
 
+## IPv4 / IPv6 split in the Now panel
+
+When the provider reports IP family counters and the terminal has rows to spare, the Now panel adds `ipv4` and `ipv6` rows under `billable`, `total`, `billed` and `moved`. Each row aligns its figure under the row above it and shows that family's whole-number share at the right edge of the box. The share is omitted when both halves are zero or when the box is too narrow for a space before the percent. The rate rows read the snapshot family block and use the IPv4 and IPv6 palette colors. The byte rows under `billed` and `moved` derive both halves from the same live proxy counter reading so a proxy respawn keeps them on one baseline. On shorter terminals or when an extender box needs the height, the byte pairs drop first and the rate pairs drop next to keep Resources and Extender visible. Older providers omit the rows.
+
 ## Peak rates in the Now panel
 
 The Now panel keeps the highest rates `top` has seen since it started, for billable and for total traffic. Three rows appear under `moved` when the panel has the room for them:
@@ -279,6 +283,8 @@ Page 6 splits billable traffic by IP version. It uses the same mirrored layout a
 - IPv6 is drawn in the URnetwork blue. The colorblind theme uses its accent, and a theme without colour tells the two apart by the `#` and `+` glyphs.
 
 Each half carries two series, so the legend, the corner averages and the peak label all name both figures, in the same order as the legend. The bold line under the box title is the window share, for example `IPv4 78%  IPv6 22%`. The two percentages are whole numbers and always add to 100, IPv6 taking the remainder. A window with no traffic reads `IPv4 0%  IPv6 0%  idle`.
+
+Press `s` on page 6 to switch between the combined view and a split view with one chart per family. In split view, IPv4 and IPv6 each get a title row and their own scale, so a small IPv6 flow fills its own chart height. The two charts stack vertically when the box is tall enough, move side by side on shorter wide screens, and fall back to the combined chart when the screen has too little room. The choice lasts for the current session only.
 
 The provider counts IPv6 traffic and derives IPv4 by subtraction, so both curves are real figures from the same second. The IPv6 counters start at zero on every provider start and are not persisted, so a provider that just restarted reads as IPv4 until new IPv6 traffic arrives.
 
