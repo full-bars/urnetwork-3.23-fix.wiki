@@ -36,7 +36,7 @@ Operators with **many distinct, stable public IP ranges** that are not shared wi
 The live figures below are read from the chains by CI, so this page does not carry hand-maintained numbers. The bullets after the table explain what each figure means.
 
 <!-- BEGIN SN25 LIVE NUMBERS (generated) -->
-_Live values · last changed 2026-12-02 12:35 UTC · refreshed automatically_
+_Live values · last changed 2026-12-02 14:54 UTC · refreshed automatically_
 
 | | Value |
 |---|---|
@@ -47,7 +47,7 @@ _Live values · last changed 2026-12-02 12:35 UTC · refreshed automatically_
 | Immunity after registering | 21,600 blocks (~3.0 days) |
 | Tempo | 360 blocks (~72 minutes) |
 | Gas price, chain 964 | 5.0 gwei (a plain transfer of 21,000 gas costs ~$0.02) |
-| One node binding | 245,301 gas, about 0.001227 TAO (~$0.22) |
+| One node binding | 245,301 gas, about 0.001227 TAO (~$0.23) |
 | Commitment oracle | address set, balance 0.1383 TAO (~$25), 25 transactions sent |
 | Coordinator | not paused |
 <!-- END SN25 LIVE NUMBERS (generated) -->
@@ -140,7 +140,7 @@ Or let the binding run out at its `valid_to_epoch`. Either way the node goes bac
 - **Publish again after 14 days.** A commitment older than 100,800 blocks (14 days) cannot bind new devices. Publish again for that, and whenever you add devices.
 - **Bind at most 7 devices.** The validator measures a fleet on its devices in the measured cohort, and at most 7 devices of each fleet get ahead into that cohort. A bound device the validator does not measure earns nothing at all.
 - **Epoch 8 only: a late window.** A binding signed with `--valid_from_epoch 9` that lands by block 9,615,060 (about November 29, 20:40 UTC) also counts for epoch 8, from the block it lands in. A device bound in that window earns no epoch 8 pool share. Upstream's notice is sn `mainnet/notices/2026-11-27-epoch-8-late-binding.md`.
-- **Capture the flag from epoch 8.** From epoch 8 the head's share of provider emission follows the capture the flag split. Rewards are paid in alpha, whose value changes and can fall. See sn `mainnet/notices/2026-11-11-capture-the-flag.md`.
+- **Capture the flag (first epoch not set yet).** From the first capture the flag epoch, the head's share of provider emission follows the capture the flag split. The 2026-12-01 notice says that epoch will be announced once its pool is registered on chain. Earlier notices said epoch 8. Rewards are paid in alpha, whose value changes and can fall. See sn `mainnet/notices/2026-11-11-capture-the-flag.md`.
 
 ## Current status
 
