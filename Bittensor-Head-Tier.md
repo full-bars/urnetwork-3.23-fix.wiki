@@ -1,7 +1,7 @@
 # Bittensor Head Tier (Optional and Advanced)
 
 > [!IMPORTANT]
-> **Most operators should not do this.** Not doing it costs you nothing. If you have signed the network wallet consent (see the [Quick Start](https://github.com/full-bars/urnetwork-3.23-fix/wiki/Bittensor-Quick-Start)), your nodes already earn in the pool. If you are not sure you want the head tier, you do not want it.
+> **Most operators should not do this.** Not doing it costs you nothing. A signed network wallet consent (see the [Quick Start](https://github.com/full-bars/urnetwork-3.23-fix/wiki/Bittensor-Quick-Start)) lets eligible nodes earn in the pool. If you are not sure you want the head tier, you do not want it.
 
 > [!NOTE]
 > Checked against upstream sn `6ba0e1fc`, server `e25b2419`, connect `4493953f` and sdk `a3048a4e` (2026-11-28), and against [upstream's notices](https://github.com/urfoundation/sn/tree/main/mainnet/notices/). The numbers on this page come from the approved mainnet policy ([`deploy/mainnet/policy-v1.yml`](https://github.com/urfoundation/sn/blob/main/deploy/mainnet/policy-v1.yml) in sn) and those notices. Upstream still changes this area often, so read [Current status](#current-status) before you spend anything.
@@ -25,7 +25,7 @@ A fleet is one hotkey plus a list of your node identities bound to it. Validator
 A fleet is paid directly by the network to its hotkey, every tempo (about 72 minutes). There is no claim step. A node earns in only one tier at a time:
 
 - A bound node leaves the pool payout.
-- If the fleet loses its seat, or a binding expires, its nodes fall back to the pool from the next epoch.
+- If the fleet loses its seat, or a binding expires, its nodes can return to the pool. A binding active at either epoch boundary can exclude a node from that epoch’s pool payout.
 
 ## Who it is for
 
@@ -36,12 +36,12 @@ Operators with **many distinct, stable public IP ranges** that are not shared wi
 The live figures below are read from the chains by CI, so this page does not carry hand-maintained numbers. The bullets after the table explain what each figure means.
 
 <!-- BEGIN SN25 LIVE NUMBERS (generated) -->
-_Live values · last changed 2026-12-04 12:26 UTC · refreshed automatically_
+_Live values · last changed 2026-12-04 12:54 UTC · refreshed automatically_
 
 | | Value |
 |---|---|
-| Fleet seat registration burn | 0.0005 TAO (~$0.09) |
-| Burn floor | 0.0005 TAO (~$0.09) |
+| Fleet seat registration burn | 0.0005 TAO (~$0.08) |
+| Burn floor | 0.0005 TAO (~$0.08) |
 | Seats in use | 256 of 256 |
 | Registration open | yes |
 | Immunity after registering | 21,600 blocks (~3.0 days) |
@@ -53,7 +53,7 @@ _Live values · last changed 2026-12-04 12:26 UTC · refreshed automatically_
 <!-- END SN25 LIVE NUMBERS (generated) -->
 
 - **A registration burn.** Your fleet coldkey burns TAO to register the fleet hotkey's seat. The amount is live. `fleet register` reads it, prints it, and refuses above the limit you set with `--burn_limit_rao`. It only plans until you add `--apply`.
-- **You can lose the seat.** Nothing reserves a place for head fleets. When the subnet is full, a new registration removes the lowest-scoring seat that is past its immunity period. The live table above carries the current seat count and immunity length. A lost seat means the burn is gone.
+- **You can lose the seat.** Nothing reserves a place for head fleets. When the subnet is full, a new registration can remove the lowest-emission eligible seat that is past its immunity period. The live table above carries the current seat count and immunity length. A lost seat means the burn is gone.
 - **Gas for each node you bind.** `fleet bind` sends one EVM transaction per node through a relayer key you fund. The other route is `fleet sign`, which signs locally and needs no relayer, and then you submit on the ur.io "Top 200" page. The server side of that page exists (`POST /sn/head/binding`). It is not confirmed that the page itself is live for operators.
 - **Re-signing.** A binding lasts at most 12 epochs (`maximum_validity_epochs: 12`, about 3 months). Changes take effect from the next epoch.
 - **Several keys**, all as files on your own computer:
@@ -108,7 +108,7 @@ All commands below are in this build's `provider` program. Run them on your own 
    provider fleet status --manifest=<path> --client_id=<hex> --substrate=<ws_url> --rpc=<rpc_url> [mainnet flags]
    ```
 
-6. **Rebind before the recorded `valid_to_epoch`,** with a few days of margin. Put the date in your calendar when you bind. An expired binding returns the node to the pool.
+6. **Rebind before the recorded `valid_to_epoch`,** with a few days of margin. Put the date in your calendar when you bind. After a binding expires, the node can return to the pool when it is eligible.
 
 ## Leaving the head tier
 
@@ -119,20 +119,20 @@ provider fleet revoke --manifest=<path> --client_id=<hex> --client_seed_file=<pa
   --rpc=<rpc_url> --relayer_key_file=<path> [--dry-run] [mainnet flags]
 ```
 
-Or let the binding run out at its `valid_to_epoch`. Either way the node goes back to the pool from the next epoch, and your network consent pays it again, unless the node has its own per-provider consent, which keeps paying to that consent instead. The burn is not refunded.
+Or let the binding run out at its `valid_to_epoch`. The node can return to the pool when it is eligible. A binding active at either epoch boundary can exclude it from that epoch’s pool payout. A per-provider consent takes precedence over the network consent. The burn is not refunded.
 
 ## What can go wrong
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| Your seat is gone after you paid the burn | A newer registration pushed out the lowest-scoring seat | Nothing recovers the burn. Your nodes are back in the pool. |
+| Your seat is gone after you paid the burn | A newer registration removed the lowest-emission eligible seat | Nothing recovers the burn. Your nodes are back in the pool. |
 | `bind` reverts with `StaleCommitment()` | The commitment oracle has not copied your commitment to chain 964 yet. It does this by itself once the commitment is final. | Wait a few minutes and bind again. Do not try to mirror it by hand. |
 | `register`, `publish` or `bind` refuses to write under the current runtime | The chain moved to a runtime with no reviewed fleet runtime authority document in your build | Use a build that knows the chain's runtime. See [Current status](#current-status). |
 | A new device cannot bind to an old fleet | The commitment is older than 14 days (100,800 blocks) | Run `fleet publish` again. |
 | `fleet status` says the commitment is untagged | It was published before the `urfleet1` format (2026-10-15) | Run `fleet publish` again. Old mirrored fleets keep binding only until about block 9,360,673. |
 | The manifest is refused | A client key or client id is used twice, or the file is not in canonical form | Give each member its own key, and copy the form `fleet manifest` prints. |
 | Your score is lower than your range count | Another fleet claims some of the same ranges, so they are split | Use ranges only you control. |
-| A node dropped out of the head | Its 12-epoch window lapsed | Bind it again. It earns in the pool until then. |
+| A node dropped out of the head | Its 12-epoch window lapsed | Bind it again. It can return to the pool when eligible. |
 
 ## Timing
 
