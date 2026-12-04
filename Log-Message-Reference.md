@@ -1876,7 +1876,7 @@ the declaration does not admit %s: %w
 
 ### Fleet epoch 8 reporting and runtime authority refusals
 
-`provider fleet bind` and `provider fleet status` (`provider/fleet_late_binding_status.go`) print the effective epoch line below. Mainnet runtime authority refusals (`provider/fleet_mainnet_runtime.go`) name the specific input to fix, followed by the published authority source line (`mainnet/fleet-runtime-authority in the sn repository lists each published document with its SHA-256`) and the indented cause.
+`provider fleet bind` and `provider fleet status` (`provider/fleet_late_binding_status.go`) print the effective epoch line below. Mainnet runtime authority refusals (`provider/fleet_mainnet_runtime.go`) name the specific input to fix, followed by the published documents link (`See https://github.com/urfoundation/sn/blob/main/mainnet/fleet-runtime-authority/README.md`) and the indented cause. A document that doesn't cover the chain's runtime names the document's runtime and the chain's, and asks for the document for the chain's runtime without claiming one is published. When the document matches the chain but the build cannot consume the runtime's metadata shape, the refusal asks for a newer build and says a different document will not help.
 
 ```text
 fleet binding landed in block %d, inside the epoch %d late-binding window (blocks %d to %d): only if the client has no other binding in force for epoch %d, it counts from epoch %d at that block and then for its signed epochs [%d,%d]
@@ -1896,9 +1896,22 @@ the fleet runtime authority document can't be read
 the fleet runtime authority document differs from --mainnet-runtime-authority-sha256 or is over 16 KiB: pass the published document with its published SHA-256
 the fleet runtime authority document is malformed
 the fleet runtime authority document is not a reviewed document for this fleet manifest
+the authority document is for runtime %s %d, but the chain runs runtime %s %d: you need the document for runtime %s %d, passed with --mainnet-runtime-authority=<absolute path> --mainnet-runtime-authority-sha256=<its SHA-256>
+the authority document matches the chain's runtime, %s %d, but this build does not support that runtime for %s: you need a newer provider build, and a different authority document will not help
 ```
 
 
 ## Proxy capability scan
 
 `[proxy][scan] started: N proxies, M workers` marks the start of a manual capability refresh. The completion line reports its reason, checked count and duration. Reasons include complete, deadline, deferred, partial, cancelled and panic. A deferred scan means resource pressure kept it paused through its wait window. A recovered-from-panic line identifies a check, pause or scan panic that the worker contained.
+
+## Fatal exits
+
+Every non-zero exit writes `FATAL [exit <code>]: <message>` to stderr and to the RAM log. `docs/Troubleshooting.md` lists every code and its per-command meaning.
+
+Two codes are a contract with whatever supervises the provider, and only the provider runtime may produce them:
+
+- `75` is a planned restart (the swap-thrash watchdog or the liveness self-exit) or a rejected network sign-in set aside for a fresh one. systemd, OpenRC, the container start scripts and `provide --all-operators` read it.
+- `78` is an expired or invalid token. The container start scripts delete the stale token and sign in again.
+
+A one-shot proxy subcommand never exits `75`. A `proxy remove-source` that cannot take the proxy lock exits `83`, because an operator script that classifies exits by number must not read a lock failure as a restart request.
