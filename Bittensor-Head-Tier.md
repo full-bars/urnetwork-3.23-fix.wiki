@@ -36,19 +36,19 @@ Operators with **many distinct, stable public IP ranges** that are not shared wi
 The live figures below are read from the chains by CI, so this page does not carry hand-maintained numbers. The bullets after the table explain what each figure means.
 
 <!-- BEGIN SN25 LIVE NUMBERS (generated) -->
-_Live values · last changed 2026-12-10 02:10 UTC · refreshed automatically_
+_Live values · last changed 2026-12-10 08:33 UTC · refreshed automatically_
 
 | | Value |
 |---|---|
-| Fleet seat registration burn | 0.0005 TAO (~$0.07) |
-| Burn floor | 0.0005 TAO (~$0.07) |
+| Fleet seat registration burn | 0.0005 TAO (~$0.08) |
+| Burn floor | 0.0005 TAO (~$0.08) |
 | Seats in use | 256 of 256 |
 | Registration open | yes |
 | Immunity after registering | 21,600 blocks (~3.0 days) |
 | Tempo | 360 blocks (~72 minutes) |
 | Gas price, chain 964 | 5.0 gwei (a plain transfer of 21,000 gas costs ~$0.02) |
-| One node binding | 245,301 gas, about 0.001227 TAO (~$0.18) |
-| Commitment oracle | address set, balance 0.1310 TAO (~$19), 41 transactions sent |
+| One node binding | 245,301 gas, about 0.001227 TAO (~$0.19) |
+| Commitment oracle | address set, balance 0.1310 TAO (~$20), 41 transactions sent |
 | Coordinator | not paused |
 <!-- END SN25 LIVE NUMBERS (generated) -->
 
@@ -111,7 +111,7 @@ All commands below are in this build's `provider` program. Run them on your own 
    ```bash
    provider head-status --manifest=<path> --client_id=<hex> [mainnet flags]
    ```
-   Pass the node's own `--client_id`, so the command checks the binding of that node. Without it the command uses the identity in the state directory of the machine you run it on. On mainnet it also needs the reviewed runtime authority document and its hash (`--mainnet-runtime-authority=<absolute path> --mainnet-runtime-authority-sha256=<hex>`), like `fleet status`. Unlike `fleet status`, it needs no endpoint flags: without them it reads `URNETWORK_SUBSTRATE` and `URNETWORK_RPC` (comma separated), and otherwise the public mainnet endpoints. It says whether this node is in the head tier now, whether the seat is registered and with which UID, whether the commitment is this manifest generation, and how many epochs the binding has left. It ends with the one next step.
+   Pass the node's own `--client_id`, so the command checks the binding of that node. Without it the command uses the identity in the state directory of the machine you run it on. On mainnet it also needs the reviewed runtime authority document and its hash (`--mainnet-runtime-authority=<absolute path> --mainnet-runtime-authority-sha256=<hex>`), like `fleet status`. Both endpoint flags are optional. Without them, the command reads `URNETWORK_SUBSTRATE` and `URNETWORK_RPC` as comma-separated endpoint lists. If you omit an endpoint flag, `provider head-status` reports `<VAR> holds no usable endpoint` when the corresponding variable contains only spaces. It uses the public list when that variable is unset or empty. It reports head-tier status, the registered seat and UID, the commitment and the binding window. A binding for an earlier or newer manifest generation or for a seat other than the registered one shows `Head tier:   no.` even if its first epoch is still ahead. If the chain holds a newer binding for this member of a registered fleet, `Next:` names the newer manifest generation and tells you to get the current manifest file and run the command again.
 
 6. **Rebind before the recorded `valid_to_epoch`,** with a few days of margin. `provider head-status` prints the epochs left before renewal, so run it now and then. Put the date in your calendar when you bind. After a binding expires, the node can return to the pool when it is eligible.
 
