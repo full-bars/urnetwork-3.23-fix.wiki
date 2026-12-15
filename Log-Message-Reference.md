@@ -854,7 +854,7 @@ FreeBSD extender setup is untested this release and print-only. It prints the `s
 🌉 [extender] created identity key /home/user/.urnetwork/.provider.extender.key (0600)
 ```
 
-- TCP 443 is the one port the platform requires. With it down the role opens no other port (as upstream does: nothing else could be used, since the host is **not listed** and gets no clients), and the activation waits (it does not fail). `CANNOT USE tcp 443` says so in full the first time, names what holds the port when the host will tell it (`ss`; a process owned by another user may show no name), and gives the next retry time. `STILL BLOCKED` repeats at most every 30 minutes with the retry count. When the port comes free, `tcp 443 is bound again` follows, and the platform is asked within a few minutes.
+- TCP 443 is the one port the platform requires. With it down the role opens no other port (as upstream does: nothing else could be used, since the host is **not listed** and gets no clients), and the activation waits (it does not fail). `CANNOT USE tcp 443` says so in full the first time, names what holds the port when the host will tell it (`ss`; a process owned by another user may show no name), and gives the next retry time. `STILL BLOCKED` repeats at most every 30 minutes with the retry count. When the port comes free, `tcp 443 is bound again` follows, and the platform is asked within a few minutes. After tcp 443 has been blocked for more than 15 minutes, the main `❤️ [health] Verdict:` line ends with one clause, for example `Extender not listed: tcp 443 held by caddy (pid 894) for 1h20m.`, and the `Extender` row of `urnet-tools status` reads `unavailable: not listed, tcp 443 held by caddy (pid 894) for 1h20m`. The clause names the holder when the host tells it, and says `blocked` when it does not. It is absent while the extender is off.
 - A permission error on 443 calls for port access. On Linux use the sysctl route in `urnet-tools extender setup`, grant the binary `cap_net_bind_service` (`sudo setcap cap_net_bind_service=+ep <binary>`), or run as root. The sysctl route lets any local user bind ports 443 and above. When that route is inactive, the updater attempts to restore a previously verified capability and warns if it cannot.
 
 Updater verification can print `verify: the updater cannot read the provider's image (normal for a provider with the port-443 permission); asking the provider for its own version`. This is a fallback notice, not proof of failure. The tool checks the control socket response before accepting the version.
@@ -1019,7 +1019,7 @@ steps.
 In addition to the main `[health]` line, when running with a proxy list the provider emits proxy health lines:
 
 ```
-❤️ [health][proxies] up=%d dead=%d degraded=%d recovered=%d lost=%d lifetime_recovered=%d lifetime_lost=%d (since-start %s)
+❤️ [health][proxies] up=%d dead=%d degraded=%d recovered=%d lost=%d lifetime_recovered=%d lifetime_lost=%d held=%d (since-start %s)
 [health][proxies] unreachable (dead): proxy[112] (203.0.113.11:1081), proxy[266] (203.0.113.14:1081), ... (+2 more)
 [health][proxies] failing (degraded): proxy[49] (203.0.113.16:1081), proxy[1037] (203.0.113.17:1081), proxy[660] (98.76.54.32:1081)
 ```
@@ -1033,6 +1033,17 @@ Held identities wait for the platform limit on concurrent clients and appear sep
 | `degraded` | Proxies that worked before but are currently down. |
 | `recovered` / `lost` | Down->up and up->down transitions since the last heartbeat. |
 | `lifetime_recovered` / `lifetime_lost` | Cumulative transition counts since process start. |
+| `held` | Slots that wait on the platform's concurrent client limit. They are neither up nor down, and they are not a proxy fault. The field comes after the older ones, so a parser of the leading fields keeps working. |
+
+The one-line `❤️ [health] Verdict:` that follows counts held slots in its total and names them:
+
+```
+❤️ [health] Verdict: healthy — 1000 of 2000 proxies up and earning, 1000 of 2000 on a platform client limit hold (not a proxy fault, the first lifts at 14:05).
+❤️ [health] Verdict: held — all 7 proxies are on a platform client limit hold (not a proxy fault), the first lifts at 14:05; nothing can earn until it lifts.
+❤️ [health] Verdict: down — none of the 5 proxies is up; nothing can earn. 3 of 5 on a platform client limit hold (not a proxy fault).
+```
+
+With no held slots the wording is the same as before. When nothing is up and slots are held, the `[profit]` line gives `reason=held` and not `reason=no_proxies`.
 
 - The detail lines are capped at 50 entries in stdout (shows `... (+N more)` when truncated).
 - A complete, uncapped history is mirrored to `proxy_health.state` and `proxy_health.log` (default `~/.urnetwork`).
@@ -1267,7 +1278,7 @@ A fast, focused answer to **"are we earning right now, and if not, why?"**, emit
 | Field | Meaning |
 |---|---|
 | `earning` | `yes` if billable bytes moved in the last interval, else `no`. |
-| `reason` | Why not earning (`-` while earning): `warmup` (still ramping up), `no_proxies` (neither proxies nor direct transport up), `idle` (a transport is up but no clients matched), `no_traffic` (clients present but no billable bytes moved). |
+| `reason` | Why not earning (`-` while earning): `warmup` (still ramping up), `held` (nothing is up and slots wait on a platform client limit hold, which is not a proxy fault), `no_proxies` (neither proxies nor direct transport up), `idle` (a transport is up but no clients matched), `no_traffic` (clients present but no billable bytes moved). |
 | `mode` | The transport shape of the node: `direct` (the node's own address only, no proxies up), `proxies` (proxies up with the direct transport down or disabled), `mixed` (both up), or `none` (neither direct nor any proxy is up). The line can end with a short note, for example `(direct mode, no proxies configured)`, when there is something non-obvious to say. Alert on `mode=` and the numeric fields, not on the note. |
 | `clients` | End-user relay sessions active across all proxies right now. |
 | `rate` | Aggregate billable throughput since the previous tick. |
