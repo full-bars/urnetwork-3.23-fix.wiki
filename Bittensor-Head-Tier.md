@@ -36,7 +36,7 @@ Operators with **many distinct, stable public IP ranges** that are not shared wi
 The live figures below are read from the chains by CI, so this page does not carry hand-maintained numbers. The bullets after the table explain what each figure means.
 
 <!-- BEGIN SN25 LIVE NUMBERS (generated) -->
-_Live values · last changed 2026-12-19 08:01 UTC · refreshed automatically_
+_Live values · last changed 2026-12-19 12:00 UTC · refreshed automatically_
 
 | | Value |
 |---|---|
@@ -46,9 +46,9 @@ _Live values · last changed 2026-12-19 08:01 UTC · refreshed automatically_
 | Registration open | yes |
 | Immunity after registering | 21,600 blocks (~3.0 days) |
 | Tempo | 360 blocks (~72 minutes) |
-| Gas price, chain 964 | 5.0 gwei (a plain transfer of 21,000 gas costs ~$0.02) |
-| One node binding | 245,301 gas, about 0.001227 TAO (~$0.22) |
-| Commitment oracle | address set, balance 0.1281 TAO (~$23), 51 transactions sent |
+| Gas price, chain 964 | 5.6 gwei (a plain transfer of 21,000 gas costs ~$0.02) |
+| One node binding | 245,301 gas, about 0.001361 TAO (~$0.25) |
+| Commitment oracle | address set, balance 0.1275 TAO (~$23), 52 transactions sent |
 | Coordinator | not paused |
 <!-- END SN25 LIVE NUMBERS (generated) -->
 
@@ -70,7 +70,12 @@ All commands below are in this build's `provider` program. Run them on your own 
 
 0. **Keep the network consent signed.** It covers every node you do not bind, except a node with its own per-provider consent, which wins for that node.
 
-1. **Write the manifest.** This is the fleet file. This build has no `fleet init` command, so write it by hand. The fields are listed on the Fleet page under [The manifest](https://github.com/full-bars/urnetwork-3.23-fix/wiki/Bittensor-Fleet#the-manifest). In short: schema `urnetwork-fleet-manifest-v1`, chain 964 (mainnet), subnet 25, the coordinator address, the fleet id, the hotkey, a nonzero generation, and the members (`client_id` plus `client_key`, each used once). Then check it:
+1. **Write the manifest.** This is the fleet file. `provider fleet init` builds it for you and prints it on stdout, so redirect it to a file:
+   ```bash
+   provider fleet init --chain_id=964 --coordinator=<0xcoordinator> --netuid=25 --hotkey=<hotkey ss58> \
+     --client_seed_file=$HOME/.urnetwork/.provider.key --client_id=<client_id> > fleet-manifest.json
+   ```
+   Add each other device with `--member=<client_id>:<client_key>`. The command reads the seed file only to derive the public client key, and never prints it. The fields are listed on the Fleet page under [The manifest](https://github.com/full-bars/urnetwork-3.23-fix/wiki/Bittensor-Fleet#the-manifest): schema `urnetwork-fleet-manifest-v1`, chain 964 (mainnet), subnet 25, the coordinator address, the fleet id, the hotkey, a nonzero generation, and the members (`client_id` plus `client_key`, each used once). Then check it:
    ```bash
    provider fleet manifest --manifest=<path>
    ```
